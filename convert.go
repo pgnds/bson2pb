@@ -42,10 +42,11 @@ type msgPlan struct {
 }
 
 type fieldPlan struct {
-	fd     protoreflect.FieldDescriptor
-	msg    *msgPlan
-	shape  shape
-	offset uintptr
+	fd       protoreflect.FieldDescriptor
+	msg      *msgPlan
+	shape    shape
+	offset   uintptr
+	sliceTyp reflect.Type
 }
 
 // Convert decodes raw into a new M and returns it.
@@ -158,6 +159,7 @@ func buildPlan(
 
 		if fd.IsList() {
 			fp.shape = shapeList
+			fp.sliceTyp = sf.Type
 		} else if fd.IsMap() {
 			fp.shape = shapeMap
 		} else if fd.Kind() == protoreflect.MessageKind {
@@ -645,6 +647,8 @@ func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 			err = decodeScalar(ptr, fp.fd, typ, val)
 		case shapeMessage:
 			err = decodeMessage(ptr, fp, typ, val)
+		case shapeList:
+			err = decodeList(ptr, fp, typ, val)
 		default:
 			return fmt.Errorf("direct: not supported yet")
 		}
@@ -794,4 +798,88 @@ func decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) erro
 	}
 
 	return decodeDocument(child, fp.msg, val[4:])
+}
+
+func decodeList(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
+	if typ != 0x04 {
+		return fmt.Errorf("malformed value: want array, got BSON type 0x%02x", typ)
+	}
+
+	var elemTyp byte
+	var err error
+	var key, elemVal []byte
+	rest := val[4:]
+
+	var list reflect.Value
+	if rest[0] != 0x00 {
+		elemTyp, key, rest, err = readHeader(rest)
+		if err != nil {
+			return fmt.Errorf("malformed element: %w", err)
+		}
+
+		elemVal, rest, err = readValue(elemTyp, rest)
+		if err != nil {
+			return fmt.Errorf("element %s: malformed value: %w", key, err)
+		}
+
+		firstElementSize := len(val[4:]) - len(rest)
+		bodySize := len(val) - 5 // 4 bytes length, 1 byte terminator
+		listSizeEst := bodySize / firstElementSize
+		list = reflect.NewAt(fp.sliceTyp, ptr).Elem()
+		list.Grow(listSizeEst)
+
+		err = decodeElement(list, 0, fp, elemTyp, elemVal)
+		if err != nil {
+			return fmt.Errorf("element %s: %w", key, err)
+		}
+	}
+
+	for i := 1; ; i++ {
+		if len(rest) == 0 {
+			return fmt.Errorf("malformed array: %w", errTruncated)
+		}
+		if rest[0] == 0x00 {
+			if len(rest) != 1 {
+				return fmt.Errorf("malformed array: %w", errInvalidLength)
+			}
+
+			if list.IsValid() {
+				list.SetLen(i)
+			}
+			return nil
+		}
+
+		elemTyp, key, rest, err = readHeader(rest)
+		if err != nil {
+			return fmt.Errorf("malformed element: %w", err)
+		}
+
+		elemVal, rest, err = readValue(elemTyp, rest)
+		if err != nil {
+			return fmt.Errorf("element %s: malformed value: %w", key, err)
+		}
+
+		err = decodeElement(list, i, fp, elemTyp, elemVal)
+		if err != nil {
+			return fmt.Errorf("element %s: %w", key, err)
+		}
+	}
+}
+
+func decodeElement(list reflect.Value, i int, fp *fieldPlan, elemTyp byte, elemVal []byte) error {
+	if i == list.Cap() {
+		list.SetLen(i)
+		list.Grow(1)
+	}
+
+	elementAddr := unsafe.Add(list.UnsafePointer(), uintptr(i)*fp.sliceTyp.Elem().Size())
+
+	var err error
+	if fp.fd.Kind() == protoreflect.MessageKind {
+		return fmt.Errorf("not supported yet")
+	} else {
+		err = decodeScalar(elementAddr, fp.fd, elemTyp, elemVal)
+	}
+
+	return err
 }
