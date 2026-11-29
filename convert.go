@@ -94,6 +94,84 @@ func Convert[M any, PM interface {
 	return msg, nil
 }
 
+func planFor(md protoreflect.MessageDescriptor, rt reflect.Type) *msgPlan {
+	v, ok := plans.Load(md)
+	if ok {
+		return v.(*msgPlan)
+	}
+
+	seen := make(map[protoreflect.MessageDescriptor]*msgPlan)
+	p := buildPlan(md, seen, rt)
+	actual, _ := plans.LoadOrStore(md, p)
+	return actual.(*msgPlan)
+}
+
+func buildPlan(
+	md protoreflect.MessageDescriptor,
+	seen map[protoreflect.MessageDescriptor]*msgPlan,
+	rt reflect.Type) *msgPlan {
+	p, ok := seen[md]
+	if ok {
+		return p
+	}
+
+	p = &msgPlan{
+		byName: make(map[string]*fieldPlan),
+		typ:    rt,
+	}
+	seen[md] = p
+	fields := md.Fields()
+
+	msf := map[protoreflect.FieldNumber]reflect.StructField{}
+	for i := 0; rt != nil && i < rt.NumField(); i++ {
+		sf := rt.Field(i)
+		parts := strings.Split(sf.Tag.Get("protobuf"), ",")
+		if len(parts) < 2 {
+			continue
+		}
+		key, err := strconv.Atoi(parts[1])
+		if err != nil {
+			continue
+		}
+		msf[protoreflect.FieldNumber(key)] = sf
+	}
+
+	for i := 0; i < fields.Len(); i++ {
+		fd := fields.Get(i)
+		fp := &fieldPlan{fd: fd}
+
+		sf, ok := msf[fd.Number()]
+		if ok {
+			fp.offset = sf.Offset
+		}
+
+		if fd.Kind() == protoreflect.MessageKind && !fd.IsMap() {
+			var childType reflect.Type
+			if ok {
+				childType = sf.Type.Elem()
+				if fd.IsList() {
+					childType = childType.Elem()
+				}
+			}
+			fp.msg = buildPlan(fd.Message(), seen, childType)
+		}
+
+		if fd.IsList() {
+			fp.shape = shapeList
+		} else if fd.IsMap() {
+			fp.shape = shapeMap
+		} else if fd.Kind() == protoreflect.MessageKind {
+			fp.shape = shapeMessage
+		} else {
+			fp.shape = shapeScalar
+		}
+
+		p.byName[string(fd.Name())] = fp
+	}
+
+	return p
+}
+
 // appendDocument encodes the BSON document body rest (the elements after the
 // length prefix, up to and including the 0x00 terminator) as protobuf wire
 // bytes for message described by the plan mp and appends them to the buffer.
@@ -146,29 +224,6 @@ func appendDocument(buffer []byte, mp *msgPlan, rest []byte) ([]byte, error) {
 			return buffer, fmt.Errorf("field %q: %w", key, err)
 		}
 	}
-}
-
-// appendMessage encodes the BSON sub-document val as a length-delimited protobuf
-// message for field fd and appends it to the buffer. The child is written
-// straight into the buffer and its length inserted afterwards, so no separate
-// child buffer is allocated. Unlike scalar zero values, an empty sub-document is
-// still written, since message fields always have presence. It returns the extended
-// buffer.
-func appendMessage(buffer []byte, fp *fieldPlan, typ byte, val []byte) ([]byte, error) {
-	if typ != 0x03 {
-		return buffer, fmt.Errorf("malformed value: want document, got BSON type 0x%02x", typ)
-	}
-
-	fd := fp.fd
-	buffer = protowire.AppendTag(buffer, fd.Number(), protowire.BytesType)
-	valStart := len(buffer)
-
-	buffer, err := appendDocument(buffer, fp.msg, val[4:])
-	if err != nil {
-		return buffer, err
-	}
-
-	return insertLength(buffer, valStart), nil
 }
 
 // appendList encodes the BSON array val as a repeated field fd, one tag per element.
@@ -308,6 +363,29 @@ func appendMapKey(buffer []byte, kd protoreflect.FieldDescriptor, key []byte) ([
 	default:
 		return buffer, fmt.Errorf("map key kind %s not supported", kd.Kind())
 	}
+}
+
+// appendMessage encodes the BSON sub-document val as a length-delimited protobuf
+// message for field fd and appends it to the buffer. The child is written
+// straight into the buffer and its length inserted afterwards, so no separate
+// child buffer is allocated. Unlike scalar zero values, an empty sub-document is
+// still written, since message fields always have presence. It returns the extended
+// buffer.
+func appendMessage(buffer []byte, fp *fieldPlan, typ byte, val []byte) ([]byte, error) {
+	if typ != 0x03 {
+		return buffer, fmt.Errorf("malformed value: want document, got BSON type 0x%02x", typ)
+	}
+
+	fd := fp.fd
+	buffer = protowire.AppendTag(buffer, fd.Number(), protowire.BytesType)
+	valStart := len(buffer)
+
+	buffer, err := appendDocument(buffer, fp.msg, val[4:])
+	if err != nil {
+		return buffer, err
+	}
+
+	return insertLength(buffer, valStart), nil
 }
 
 // appendValue encodes the BSON value val (of BSON type typ) as protobuf wire
@@ -452,81 +530,6 @@ func encodeValue(buffer []byte, fd protoreflect.FieldDescriptor, typ byte, val [
 	}
 }
 
-func planFor(md protoreflect.MessageDescriptor, rt reflect.Type) *msgPlan {
-	v, ok := plans.Load(md)
-	if ok {
-		return v.(*msgPlan)
-	}
-
-	seen := make(map[protoreflect.MessageDescriptor]*msgPlan)
-	p := buildPlan(md, seen, rt)
-	actual, _ := plans.LoadOrStore(md, p)
-	return actual.(*msgPlan)
-}
-
-func buildPlan(
-	md protoreflect.MessageDescriptor,
-	seen map[protoreflect.MessageDescriptor]*msgPlan,
-	rt reflect.Type) *msgPlan {
-	p, ok := seen[md]
-	if ok {
-		return p
-	}
-
-	p = &msgPlan{byName: make(map[string]*fieldPlan)}
-	seen[md] = p
-	fields := md.Fields()
-
-	msf := map[protoreflect.FieldNumber]reflect.StructField{}
-	for i := 0; rt != nil && i < rt.NumField(); i++ {
-		sf := rt.Field(i)
-		parts := strings.Split(sf.Tag.Get("protobuf"), ",")
-		if len(parts) < 2 {
-			continue
-		}
-		key, err := strconv.Atoi(parts[1])
-		if err != nil {
-			continue
-		}
-		msf[protoreflect.FieldNumber(key)] = sf
-	}
-
-	for i := 0; i < fields.Len(); i++ {
-		fd := fields.Get(i)
-		fp := &fieldPlan{fd: fd}
-
-		sf, ok := msf[fd.Number()]
-		if ok {
-			fp.offset = sf.Offset
-		}
-
-		if fd.Kind() == protoreflect.MessageKind && !fd.IsMap() {
-			var childType reflect.Type
-			if ok {
-				childType = sf.Type.Elem()
-				if fd.IsList() {
-					childType = childType.Elem()
-				}
-			}
-			fp.msg = buildPlan(fd.Message(), seen, childType)
-		}
-
-		if fd.IsList() {
-			fp.shape = shapeList
-		} else if fd.IsMap() {
-			fp.shape = shapeMap
-		} else if fd.Kind() == protoreflect.MessageKind {
-			fp.shape = shapeMessage
-		} else {
-			fp.shape = shapeScalar
-		}
-
-		p.byName[string(fd.Name())] = fp
-	}
-
-	return p
-}
-
 func wireType(kind protoreflect.Kind) protowire.Type {
 	switch kind {
 	case protoreflect.BoolKind,
@@ -553,15 +556,6 @@ func wireType(kind protoreflect.Kind) protowire.Type {
 	default: // protoreflect.GroupKind (legacy proto2)
 		return protowire.StartGroupType
 	}
-}
-
-func allZero(b []byte) bool {
-	for _, byt := range b {
-		if byt != 0x00 {
-			return false
-		}
-	}
-	return true
 }
 
 // insertLength turns the bytes written since pos into a length-delimited value
@@ -592,6 +586,25 @@ func appendInt(buffer []byte, kind protoreflect.Kind, v int64) []byte {
 		return protowire.AppendVarint(buffer, uint64(v))
 	}
 }
+
+func allZero(b []byte) bool {
+	for _, byt := range b {
+		if byt != 0x00 {
+			return false
+		}
+	}
+	return true
+}
+
+// ============================================================================
+// ============================================================================
+//
+// Direct decoding (new, work in progress): writes BSON values straight into
+// the generated struct fields at the offsets stored in the plan, skipping the
+// wire bytes and proto.Unmarshal. Not wired into Convert yet.
+//
+// ============================================================================
+// ============================================================================
 
 func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 	var typ byte
@@ -630,6 +643,8 @@ func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 		switch fp.shape {
 		case shapeScalar:
 			err = decodeScalar(ptr, fp.fd, typ, val)
+		case shapeMessage:
+			err = decodeMessage(ptr, fp, typ, val)
 		default:
 			return fmt.Errorf("direct: not supported yet")
 		}
@@ -764,4 +779,19 @@ func decodeScalar(ptr unsafe.Pointer, fd protoreflect.FieldDescriptor, typ byte,
 		return fmt.Errorf("decode scalar: not support yet")
 	}
 	return nil
+}
+
+func decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
+	if typ != 0x03 {
+		return fmt.Errorf("malformed value: want document, got BSON type 0x%02x", typ)
+	}
+
+	// catch duplicate keys. protobuf says merge them.
+	var child = *(*unsafe.Pointer)(ptr)
+	if child == nil {
+		child = reflect.New(fp.msg.typ).UnsafePointer()
+		*(*unsafe.Pointer)(ptr) = child
+	}
+
+	return decodeDocument(child, fp.msg, val[4:])
 }
