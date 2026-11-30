@@ -47,6 +47,7 @@ type fieldPlan struct {
 	shape    shape
 	offset   uintptr
 	sliceTyp reflect.Type
+	elemSize uintptr
 }
 
 // Convert decodes raw into a new M and returns it.
@@ -160,6 +161,7 @@ func buildPlan(
 		if fd.IsList() {
 			fp.shape = shapeList
 			fp.sliceTyp = sf.Type
+			fp.elemSize = sf.Type.Elem().Size()
 		} else if fd.IsMap() {
 			fp.shape = shapeMap
 		} else if fd.Kind() == protoreflect.MessageKind {
@@ -809,6 +811,7 @@ func decodeList(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 	var err error
 	var key, elemVal []byte
 	rest := val[4:]
+	start := 0
 
 	var list reflect.Value
 	if rest[0] != 0x00 {
@@ -826,15 +829,18 @@ func decodeList(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 		bodySize := len(val) - 5 // 4 bytes length, 1 byte terminator
 		listSizeEst := bodySize / firstElementSize
 		list = reflect.NewAt(fp.sliceTyp, ptr).Elem()
+
+		// handle duplicate keys. append second list at the end of the existing
+		start = list.Len()
 		list.Grow(listSizeEst)
 
-		err = decodeElement(list, 0, fp, elemTyp, elemVal)
+		err = decodeElement(list, start, fp, elemTyp, elemVal)
 		if err != nil {
 			return fmt.Errorf("element %s: %w", key, err)
 		}
 	}
 
-	for i := 1; ; i++ {
+	for i := start + 1; ; i++ {
 		if len(rest) == 0 {
 			return fmt.Errorf("malformed array: %w", errTruncated)
 		}
@@ -872,14 +878,11 @@ func decodeElement(list reflect.Value, i int, fp *fieldPlan, elemTyp byte, elemV
 		list.Grow(1)
 	}
 
-	elementAddr := unsafe.Add(list.UnsafePointer(), uintptr(i)*fp.sliceTyp.Elem().Size())
+	elementAddr := unsafe.Add(list.UnsafePointer(), uintptr(i)*fp.elemSize)
 
-	var err error
 	if fp.fd.Kind() == protoreflect.MessageKind {
-		return fmt.Errorf("not supported yet")
+		return decodeMessage(elementAddr, fp, elemTyp, elemVal)
 	} else {
-		err = decodeScalar(elementAddr, fp.fd, elemTyp, elemVal)
+		return decodeScalar(elementAddr, fp.fd, elemTyp, elemVal)
 	}
-
-	return err
 }
