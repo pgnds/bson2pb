@@ -39,14 +39,14 @@ type msgPlan struct {
 
 type fieldPlan struct {
 	fd       protoreflect.FieldDescriptor
-	msg      *msgPlan
-	shape    shape
-	offset   uintptr
 	goTyp    reflect.Type
-	elemSize uintptr
 	wrapTyp  reflect.Type
-	kind     protoreflect.Kind
+	msg      *msgPlan
 	mapVal   *fieldPlan
+	offset   uintptr
+	elemSize uintptr
+	shape    shape
+	kind     protoreflect.Kind
 	keyKind  protoreflect.Kind
 }
 
