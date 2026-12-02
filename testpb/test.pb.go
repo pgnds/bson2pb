@@ -97,8 +97,14 @@ type EverythingEverywhereAllAtOnce struct {
 	Multiverse        []*Verse               `protobuf:"bytes,20,rep,name=multiverse,proto3" json:"multiverse,omitempty"`
 	DeirdreTrophies   map[string]int32       `protobuf:"bytes,21,rep,name=deirdre_trophies,json=deirdreTrophies,proto3" json:"deirdre_trophies,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	VerseIndex        map[int32]string       `protobuf:"bytes,22,rep,name=verse_index,json=verseIndex,proto3" json:"verse_index,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Types that are valid to be assigned to JumpTrigger:
+	//
+	//	*EverythingEverywhereAllAtOnce_AbsurdAct
+	//	*EverythingEverywhereAllAtOnce_PaperCuts
+	//	*EverythingEverywhereAllAtOnce_JumpTarget
+	JumpTrigger   isEverythingEverywhereAllAtOnce_JumpTrigger `protobuf_oneof:"jump_trigger"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EverythingEverywhereAllAtOnce) Reset() {
@@ -285,6 +291,62 @@ func (x *EverythingEverywhereAllAtOnce) GetVerseIndex() map[int32]string {
 	return nil
 }
 
+func (x *EverythingEverywhereAllAtOnce) GetJumpTrigger() isEverythingEverywhereAllAtOnce_JumpTrigger {
+	if x != nil {
+		return x.JumpTrigger
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetAbsurdAct() string {
+	if x != nil {
+		if x, ok := x.JumpTrigger.(*EverythingEverywhereAllAtOnce_AbsurdAct); ok {
+			return x.AbsurdAct
+		}
+	}
+	return ""
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetPaperCuts() int32 {
+	if x != nil {
+		if x, ok := x.JumpTrigger.(*EverythingEverywhereAllAtOnce_PaperCuts); ok {
+			return x.PaperCuts
+		}
+	}
+	return 0
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetJumpTarget() *Verse {
+	if x != nil {
+		if x, ok := x.JumpTrigger.(*EverythingEverywhereAllAtOnce_JumpTarget); ok {
+			return x.JumpTarget
+		}
+	}
+	return nil
+}
+
+type isEverythingEverywhereAllAtOnce_JumpTrigger interface {
+	isEverythingEverywhereAllAtOnce_JumpTrigger()
+}
+
+type EverythingEverywhereAllAtOnce_AbsurdAct struct {
+	AbsurdAct string `protobuf:"bytes,23,opt,name=absurd_act,json=absurdAct,proto3,oneof"`
+}
+
+type EverythingEverywhereAllAtOnce_PaperCuts struct {
+	PaperCuts int32 `protobuf:"varint,24,opt,name=paper_cuts,json=paperCuts,proto3,oneof"`
+}
+
+type EverythingEverywhereAllAtOnce_JumpTarget struct {
+	JumpTarget *Verse `protobuf:"bytes,25,opt,name=jump_target,json=jumpTarget,proto3,oneof"`
+}
+
+func (*EverythingEverywhereAllAtOnce_AbsurdAct) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
+
+func (*EverythingEverywhereAllAtOnce_PaperCuts) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
+
+func (*EverythingEverywhereAllAtOnce_JumpTarget) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
+
 type Verse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -349,7 +411,7 @@ var File_testpb_test_proto protoreflect.FileDescriptor
 
 const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
-	"\x11testpb/test.proto\x12\x06testpb\"\xc4\b\n" +
+	"\x11testpb/test.proto\x12\x06testpb\"\xc8\t\n" +
 	"\x1dEverythingEverywhereAllAtOnce\x12\x1b\n" +
 	"\talter_ego\x18\x01 \x01(\tR\balterEgo\x12\x17\n" +
 	"\abe_kind\x18\x02 \x01(\bR\x06beKind\x12&\n" +
@@ -381,13 +443,20 @@ const file_testpb_test_proto_rawDesc = "" +
 	"multiverse\x12e\n" +
 	"\x10deirdre_trophies\x18\x15 \x03(\v2:.testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntryR\x0fdeirdreTrophies\x12V\n" +
 	"\vverse_index\x18\x16 \x03(\v25.testpb.EverythingEverywhereAllAtOnce.VerseIndexEntryR\n" +
-	"verseIndex\x1aB\n" +
+	"verseIndex\x12\x1f\n" +
+	"\n" +
+	"absurd_act\x18\x17 \x01(\tH\x00R\tabsurdAct\x12\x1f\n" +
+	"\n" +
+	"paper_cuts\x18\x18 \x01(\x05H\x00R\tpaperCuts\x120\n" +
+	"\vjump_target\x18\x19 \x01(\v2\r.testpb.VerseH\x00R\n" +
+	"jumpTarget\x1aB\n" +
 	"\x14DeirdreTrophiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a=\n" +
 	"\x0fVerseIndexEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"h\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0e\n" +
+	"\fjump_trigger\"h\n" +
 	"\x05Verse\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
@@ -428,18 +497,24 @@ var file_testpb_test_proto_depIdxs = []int32{
 	2, // 2: testpb.EverythingEverywhereAllAtOnce.multiverse:type_name -> testpb.Verse
 	3, // 3: testpb.EverythingEverywhereAllAtOnce.deirdre_trophies:type_name -> testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
 	4, // 4: testpb.EverythingEverywhereAllAtOnce.verse_index:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
-	2, // 5: testpb.Verse.next_verse:type_name -> testpb.Verse
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	2, // 5: testpb.EverythingEverywhereAllAtOnce.jump_target:type_name -> testpb.Verse
+	2, // 6: testpb.Verse.next_verse:type_name -> testpb.Verse
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_testpb_test_proto_init() }
 func file_testpb_test_proto_init() {
 	if File_testpb_test_proto != nil {
 		return
+	}
+	file_testpb_test_proto_msgTypes[0].OneofWrappers = []any{
+		(*EverythingEverywhereAllAtOnce_AbsurdAct)(nil),
+		(*EverythingEverywhereAllAtOnce_PaperCuts)(nil),
+		(*EverythingEverywhereAllAtOnce_JumpTarget)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

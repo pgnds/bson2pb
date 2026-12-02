@@ -926,3 +926,39 @@ func TestConvertMap(t *testing.T) {
 
 	runConvertCases(t, cases)
 }
+
+func TestConvertOneOf(t *testing.T) {
+	cases := []convertCase{
+		{
+			name: "string member",
+			raw:  doc(bson.D{{Key: "absurd_act", Value: "eat chapstick"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_AbsurdAct{
+					AbsurdAct: "eat chapstick",
+				},
+			},
+		},
+		{
+			name: "int32 member",
+			raw:  doc(bson.D{{Key: "paper_cuts", Value: 3}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_PaperCuts{
+					PaperCuts: 3,
+				},
+			},
+		},
+		{
+			name: "Message member",
+			raw: doc(bson.D{{Key: "jump_target", Value: bson.D{
+				{Key: "name", Value: "Rock Verse"},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_JumpTarget{
+					JumpTarget: &testpb.Verse{Name: "Rock Verse"},
+				},
+			},
+		},
+	}
+
+	runConvertCases(t, cases)
+}

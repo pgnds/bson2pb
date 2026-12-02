@@ -24,6 +24,7 @@ const (
 	shapeMessage
 	shapeList
 	shapeMap
+	shapeOneof
 )
 
 var errFloatOverflow = errors.New("float overflow")
@@ -43,6 +44,7 @@ type fieldPlan struct {
 	offset   uintptr
 	goTyp    reflect.Type
 	elemSize uintptr
+	wrapTyp  reflect.Type
 }
 
 // Convert decodes raw into a new M and returns it.
@@ -103,8 +105,16 @@ func buildPlan(
 	fields := md.Fields()
 
 	msf := map[protoreflect.FieldNumber]reflect.StructField{}
+	oneofs := map[protoreflect.Name]reflect.StructField{}
 	for i := 0; rt != nil && i < rt.NumField(); i++ {
 		sf := rt.Field(i)
+
+		// one ofs don't store a field number.
+		if name := sf.Tag.Get("protobuf_oneof"); name != "" {
+			oneofs[protoreflect.Name(name)] = sf
+			continue
+		}
+
 		parts := strings.Split(sf.Tag.Get("protobuf"), ",")
 		if len(parts) < 2 {
 			continue
@@ -142,7 +152,18 @@ func buildPlan(
 			}
 		}
 
-		if fd.IsList() {
+		if od := fd.ContainingOneof(); od != nil && !od.IsSynthetic() {
+			fp.shape = shapeOneof
+			isf := oneofs[od.Name()]
+			fp.goTyp = isf.Type
+			// set offset to start on shared interfae field
+			fp.offset = isf.Offset
+
+			probe := reflect.New(rt).Interface().(proto.Message).ProtoReflect()
+			probe.Set(fd, probe.NewField(fd))
+			iface := reflect.ValueOf(probe.Interface()).Elem().FieldByIndex(isf.Index)
+			fp.wrapTyp = iface.Elem().Type().Elem()
+		} else if fd.IsList() {
 			fp.shape = shapeList
 			fp.goTyp = sf.Type
 			fp.elemSize = sf.Type.Elem().Size()
@@ -204,6 +225,16 @@ func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 			err = decodeList(ptr, fp, typ, val)
 		case shapeMap:
 			err = decodeMap(ptr, fp, typ, val)
+		case shapeOneof:
+			w := reflect.New(fp.wrapTyp)
+			if fp.fd.Kind() == protoreflect.MessageKind {
+				err = decodeMessage(w.UnsafePointer(), fp, typ, val)
+			} else {
+				err = decodeScalar(w.UnsafePointer(), fp.fd, typ, val)
+			}
+			if err == nil {
+				reflect.NewAt(fp.goTyp, ptr).Elem().Set(w)
+			}
 		default:
 			return fmt.Errorf("direct: shape not supported")
 		}

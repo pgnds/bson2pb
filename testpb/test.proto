@@ -25,6 +25,12 @@ message EverythingEverywhereAllAtOnce {
   repeated Verse multiverse           = 20;
   map<string, int32> deirdre_trophies = 21;
   map<int32, string> verse_index      = 22;
+
+  oneof jump_trigger {
+    string absurd_act = 23;
+    int32 paper_cuts  = 24;
+    Verse jump_target = 25;
+  }
 }
 
 message Verse {
