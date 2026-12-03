@@ -31,6 +31,7 @@ var errFloatOverflow = errors.New("float overflow")
 var errNegativeUnsigned = errors.New("negative unsigned")
 
 var plans sync.Map
+var plansMu sync.Mutex
 
 type msgPlan struct {
 	byName map[string]*fieldPlan
@@ -63,6 +64,8 @@ func Convert[M any, PM interface {
 		return nil, fmt.Errorf("bson2pb: malformed document: %w", err)
 	}
 
+	// if truncated continue and decode anyway so that
+	// error names the field where there is a cutoff.
 	truncated := int(length) > len(raw)
 	if !truncated {
 		rest = raw[4:length]
@@ -85,10 +88,17 @@ func planFor(md protoreflect.MessageDescriptor, rt reflect.Type) *msgPlan {
 		return v.(*msgPlan)
 	}
 
+	plansMu.Lock()
+	defer plansMu.Unlock()
+	v, ok = plans.Load(md)
+	if ok {
+		return v.(*msgPlan)
+	}
+
 	seen := make(map[protoreflect.MessageDescriptor]*msgPlan)
 	p := buildPlan(md, seen, rt)
-	actual, _ := plans.LoadOrStore(md, p)
-	return actual.(*msgPlan)
+	plans.Store(md, p)
+	return p
 }
 
 func buildPlan(
