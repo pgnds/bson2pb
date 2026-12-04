@@ -27,6 +27,7 @@ const (
 	shapeOneof
 )
 
+var emptyBuf = [0]byte{}
 var errFloatOverflow = errors.New("float overflow")
 var errNegativeUnsigned = errors.New("negative unsigned")
 
@@ -166,7 +167,8 @@ func buildPlan(
 			}
 		}
 
-		if od := fd.ContainingOneof(); od != nil && !od.IsSynthetic() {
+		od := fd.ContainingOneof()
+		if od != nil && !od.IsSynthetic() {
 			fp.shape = shapeOneof
 			isf := oneofs[od.Name()]
 			fp.goTyp = isf.Type
@@ -177,6 +179,10 @@ func buildPlan(
 			probe.Set(fd, probe.NewField(fd))
 			iface := reflect.ValueOf(probe.Interface()).Elem().FieldByIndex(isf.Index)
 			fp.wrapTyp = iface.Elem().Type().Elem()
+		} else if od != nil && fp.kind != protoreflect.MessageKind && fp.kind != protoreflect.BytesKind {
+			fp.shape = shapeOneof
+			fp.goTyp = sf.Type
+			fp.wrapTyp = sf.Type.Elem()
 		} else if fd.IsList() {
 			fp.shape = shapeList
 			fp.goTyp = sf.Type
@@ -356,8 +362,7 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 		if err != nil {
 			return err
 		}
-		// TODO: one shared buffer per document for all strings and bytes.
-		*(*[]byte)(ptr) = append([]byte(nil), v...)
+		*(*[]byte)(ptr) = append(emptyBuf[:], v...)
 	case protoreflect.EnumKind:
 		var v int32
 		switch typ {
