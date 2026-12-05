@@ -179,7 +179,8 @@ func buildPlan(
 			probe.Set(fd, probe.NewField(fd))
 			iface := reflect.ValueOf(probe.Interface()).Elem().FieldByIndex(isf.Index)
 			fp.wrapTyp = iface.Elem().Type().Elem()
-		} else if od != nil && fp.kind != protoreflect.MessageKind && fp.kind != protoreflect.BytesKind {
+		} else if od != nil &&
+			fp.kind != protoreflect.MessageKind && fp.kind != protoreflect.BytesKind {
 			fp.shape = shapeOneof
 			fp.goTyp = sf.Type
 			fp.wrapTyp = sf.Type.Elem()

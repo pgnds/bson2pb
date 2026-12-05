@@ -102,9 +102,12 @@ type EverythingEverywhereAllAtOnce struct {
 	//	*EverythingEverywhereAllAtOnce_AbsurdAct
 	//	*EverythingEverywhereAllAtOnce_PaperCuts
 	//	*EverythingEverywhereAllAtOnce_JumpTarget
-	JumpTrigger   isEverythingEverywhereAllAtOnce_JumpTrigger `protobuf_oneof:"jump_trigger"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	JumpTrigger    isEverythingEverywhereAllAtOnce_JumpTrigger `protobuf_oneof:"jump_trigger"`
+	RocksInSilence *int32                                      `protobuf:"varint,26,opt,name=rocks_in_silence,json=rocksInSilence,proto3,oneof" json:"rocks_in_silence,omitempty"`
+	HotDogVerse    *Verse                                      `protobuf:"bytes,27,opt,name=hot_dog_verse,json=hotDogVerse,proto3,oneof" json:"hot_dog_verse,omitempty"`
+	BagelToppings  []byte                                      `protobuf:"bytes,28,opt,name=bagel_toppings,json=bagelToppings,proto3,oneof" json:"bagel_toppings,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *EverythingEverywhereAllAtOnce) Reset() {
@@ -325,6 +328,27 @@ func (x *EverythingEverywhereAllAtOnce) GetJumpTarget() *Verse {
 	return nil
 }
 
+func (x *EverythingEverywhereAllAtOnce) GetRocksInSilence() int32 {
+	if x != nil && x.RocksInSilence != nil {
+		return *x.RocksInSilence
+	}
+	return 0
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetHotDogVerse() *Verse {
+	if x != nil {
+		return x.HotDogVerse
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetBagelToppings() []byte {
+	if x != nil {
+		return x.BagelToppings
+	}
+	return nil
+}
+
 type isEverythingEverywhereAllAtOnce_JumpTrigger interface {
 	isEverythingEverywhereAllAtOnce_JumpTrigger()
 }
@@ -411,7 +435,7 @@ var File_testpb_test_proto protoreflect.FileDescriptor
 
 const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
-	"\x11testpb/test.proto\x12\x06testpb\"\xc8\t\n" +
+	"\x11testpb/test.proto\x12\x06testpb\"\x95\v\n" +
 	"\x1dEverythingEverywhereAllAtOnce\x12\x1b\n" +
 	"\talter_ego\x18\x01 \x01(\tR\balterEgo\x12\x17\n" +
 	"\abe_kind\x18\x02 \x01(\bR\x06beKind\x12&\n" +
@@ -449,14 +473,20 @@ const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
 	"paper_cuts\x18\x18 \x01(\x05H\x00R\tpaperCuts\x120\n" +
 	"\vjump_target\x18\x19 \x01(\v2\r.testpb.VerseH\x00R\n" +
-	"jumpTarget\x1aB\n" +
+	"jumpTarget\x12-\n" +
+	"\x10rocks_in_silence\x18\x1a \x01(\x05H\x01R\x0erocksInSilence\x88\x01\x01\x126\n" +
+	"\rhot_dog_verse\x18\x1b \x01(\v2\r.testpb.VerseH\x02R\vhotDogVerse\x88\x01\x01\x12*\n" +
+	"\x0ebagel_toppings\x18\x1c \x01(\fH\x03R\rbagelToppings\x88\x01\x01\x1aB\n" +
 	"\x14DeirdreTrophiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a=\n" +
 	"\x0fVerseIndexEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0e\n" +
-	"\fjump_trigger\"h\n" +
+	"\fjump_triggerB\x13\n" +
+	"\x11_rocks_in_silenceB\x10\n" +
+	"\x0e_hot_dog_verseB\x11\n" +
+	"\x0f_bagel_toppings\"h\n" +
 	"\x05Verse\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
@@ -498,12 +528,13 @@ var file_testpb_test_proto_depIdxs = []int32{
 	3, // 3: testpb.EverythingEverywhereAllAtOnce.deirdre_trophies:type_name -> testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
 	4, // 4: testpb.EverythingEverywhereAllAtOnce.verse_index:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
 	2, // 5: testpb.EverythingEverywhereAllAtOnce.jump_target:type_name -> testpb.Verse
-	2, // 6: testpb.Verse.next_verse:type_name -> testpb.Verse
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	2, // 6: testpb.EverythingEverywhereAllAtOnce.hot_dog_verse:type_name -> testpb.Verse
+	2, // 7: testpb.Verse.next_verse:type_name -> testpb.Verse
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_testpb_test_proto_init() }

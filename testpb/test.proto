@@ -31,6 +31,10 @@ message EverythingEverywhereAllAtOnce {
     int32 paper_cuts  = 24;
     Verse jump_target = 25;
   }
+
+  optional int32 rocks_in_silence = 26;
+  optional Verse hot_dog_verse    = 27;
+  optional bytes bagel_toppings   = 28;
 }
 
 message Verse {

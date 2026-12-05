@@ -962,3 +962,44 @@ func TestConvertOneOf(t *testing.T) {
 
 	runConvertCases(t, cases)
 }
+
+func TestConvertOptional(t *testing.T) {
+	cases := []convertCase{
+		{
+			name: "int32",
+			raw:  doc(bson.D{{Key: "rocks_in_silence", Value: 32}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{RocksInSilence: new(int32(32))},
+		},
+		{
+			name: "unset int32",
+			raw:  doc(bson.D{}),
+			want: &testpb.EverythingEverywhereAllAtOnce{RocksInSilence: nil},
+		},
+		{
+			name: "message",
+			raw: doc(bson.D{{Key: "hot_dog_verse", Value: bson.D{
+				{Key: "name", Value: "Rock Verse"},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				HotDogVerse: &testpb.Verse{Name: "Rock Verse"},
+			},
+		},
+		{
+			name: "empty message",
+			raw:  doc(bson.D{{Key: "hot_dog_verse", Value: bson.D{}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogVerse: &testpb.Verse{}},
+		},
+		{
+			name: "bytes",
+			raw:  doc(bson.D{{Key: "bagel_toppings", Value: bson.Binary{Data: []byte("everything")}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{BagelToppings: []byte("everything")},
+		},
+		{
+			name: "empty bytes",
+			raw:  doc(bson.D{{Key: "bagel_toppings", Value: bson.Binary{Data: []byte{}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{BagelToppings: []byte{}},
+		},
+	}
+
+	runConvertCases(t, cases)
+}
