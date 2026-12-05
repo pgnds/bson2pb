@@ -903,6 +903,21 @@ func TestConvertMap(t *testing.T) {
 			},
 		},
 		{
+			name: "message value",
+			raw: doc(bson.D{{Key: "roads_not_taken", Value: bson.D{
+				{Key: "left_with_waymond", Value: bson.D{{Key: "name", Value: "Laundromat Verse"}}},
+				{Key: "stayed_in_china", Value: bson.D{{Key: "name", Value: "Movie Star Verse"}}},
+				{Key: "learned_hibachi", Value: bson.D{}},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				RoadsNotTaken: map[string]*testpb.Verse{
+					"left_with_waymond": {Name: "Laundromat Verse"},
+					"stayed_in_china":   {Name: "Movie Star Verse"},
+					"learned_hibachi":   {},
+				},
+			},
+		},
+		{
 			name:    "not a document",
 			raw:     doc(bson.D{{Key: "deirdre_trophies", Value: 1}}),
 			wantErr: "want map",

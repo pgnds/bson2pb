@@ -196,7 +196,11 @@ func buildPlan(
 			fp.goTyp = sf.Type
 			fp.elemSize = sf.Type.Elem().Size()
 		} else if fd.IsMap() {
-			fp.mapVal = &fieldPlan{fd: fd.MapValue(), kind: fd.MapValue().Kind()}
+			fp.mapVal = &fieldPlan{
+				fd:   fd.MapValue(),
+				kind: fd.MapValue().Kind(),
+				msg:  fp.msg,
+			}
 			fp.keyKind = fd.MapKey().Kind()
 			fp.shape = shapeMap
 			fp.goTyp = sf.Type
@@ -544,7 +548,14 @@ func decodeMap(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 		if err != nil {
 			return fmt.Errorf("element %q: %w", key, err)
 		}
-		err = decodeScalar(vptr, fp.mapVal, elemTyp, elemVal)
+
+		if fp.mapVal.kind == protoreflect.MessageKind {
+			// reset so each key gets its own message
+			v.SetZero()
+			err = decodeMessage(vptr, fp.mapVal, elemTyp, elemVal)
+		} else {
+			err = decodeScalar(vptr, fp.mapVal, elemTyp, elemVal)
+		}
 		if err != nil {
 			return fmt.Errorf("element %q: %w", key, err)
 		}

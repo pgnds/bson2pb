@@ -25,17 +25,18 @@ message EverythingEverywhereAllAtOnce {
   repeated Verse multiverse           = 20;
   map<string, int32> deirdre_trophies = 21;
   map<int32, string> verse_index      = 22;
+  map<string, Verse> roads_not_taken  = 23;
 
   oneof jump_trigger {
-    string absurd_act = 23;
-    int32 paper_cuts  = 24;
-    Verse jump_target = 25;
-    Rock rock_form    = 26;
+    string absurd_act = 24;
+    int32 paper_cuts  = 25;
+    Verse jump_target = 26;
+    Rock rock_form    = 27;
   }
 
-  optional int32 rocks_in_silence = 27;
-  optional Verse hot_dog_verse    = 28;
-  optional bytes bagel_toppings   = 29;
+  optional int32 rocks_in_silence = 28;
+  optional Verse hot_dog_verse    = 29;
+  optional bytes bagel_toppings   = 30;
 }
 
 message Verse {

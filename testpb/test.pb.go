@@ -97,6 +97,7 @@ type EverythingEverywhereAllAtOnce struct {
 	Multiverse        []*Verse               `protobuf:"bytes,20,rep,name=multiverse,proto3" json:"multiverse,omitempty"`
 	DeirdreTrophies   map[string]int32       `protobuf:"bytes,21,rep,name=deirdre_trophies,json=deirdreTrophies,proto3" json:"deirdre_trophies,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	VerseIndex        map[int32]string       `protobuf:"bytes,22,rep,name=verse_index,json=verseIndex,proto3" json:"verse_index,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	RoadsNotTaken     map[string]*Verse      `protobuf:"bytes,23,rep,name=roads_not_taken,json=roadsNotTaken,proto3" json:"roads_not_taken,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Types that are valid to be assigned to JumpTrigger:
 	//
 	//	*EverythingEverywhereAllAtOnce_AbsurdAct
@@ -104,9 +105,9 @@ type EverythingEverywhereAllAtOnce struct {
 	//	*EverythingEverywhereAllAtOnce_JumpTarget
 	//	*EverythingEverywhereAllAtOnce_RockForm
 	JumpTrigger    isEverythingEverywhereAllAtOnce_JumpTrigger `protobuf_oneof:"jump_trigger"`
-	RocksInSilence *int32                                      `protobuf:"varint,27,opt,name=rocks_in_silence,json=rocksInSilence,proto3,oneof" json:"rocks_in_silence,omitempty"`
-	HotDogVerse    *Verse                                      `protobuf:"bytes,28,opt,name=hot_dog_verse,json=hotDogVerse,proto3,oneof" json:"hot_dog_verse,omitempty"`
-	BagelToppings  []byte                                      `protobuf:"bytes,29,opt,name=bagel_toppings,json=bagelToppings,proto3,oneof" json:"bagel_toppings,omitempty"`
+	RocksInSilence *int32                                      `protobuf:"varint,28,opt,name=rocks_in_silence,json=rocksInSilence,proto3,oneof" json:"rocks_in_silence,omitempty"`
+	HotDogVerse    *Verse                                      `protobuf:"bytes,29,opt,name=hot_dog_verse,json=hotDogVerse,proto3,oneof" json:"hot_dog_verse,omitempty"`
+	BagelToppings  []byte                                      `protobuf:"bytes,30,opt,name=bagel_toppings,json=bagelToppings,proto3,oneof" json:"bagel_toppings,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -295,6 +296,13 @@ func (x *EverythingEverywhereAllAtOnce) GetVerseIndex() map[int32]string {
 	return nil
 }
 
+func (x *EverythingEverywhereAllAtOnce) GetRoadsNotTaken() map[string]*Verse {
+	if x != nil {
+		return x.RoadsNotTaken
+	}
+	return nil
+}
+
 func (x *EverythingEverywhereAllAtOnce) GetJumpTrigger() isEverythingEverywhereAllAtOnce_JumpTrigger {
 	if x != nil {
 		return x.JumpTrigger
@@ -364,19 +372,19 @@ type isEverythingEverywhereAllAtOnce_JumpTrigger interface {
 }
 
 type EverythingEverywhereAllAtOnce_AbsurdAct struct {
-	AbsurdAct string `protobuf:"bytes,23,opt,name=absurd_act,json=absurdAct,proto3,oneof"`
+	AbsurdAct string `protobuf:"bytes,24,opt,name=absurd_act,json=absurdAct,proto3,oneof"`
 }
 
 type EverythingEverywhereAllAtOnce_PaperCuts struct {
-	PaperCuts int32 `protobuf:"varint,24,opt,name=paper_cuts,json=paperCuts,proto3,oneof"`
+	PaperCuts int32 `protobuf:"varint,25,opt,name=paper_cuts,json=paperCuts,proto3,oneof"`
 }
 
 type EverythingEverywhereAllAtOnce_JumpTarget struct {
-	JumpTarget *Verse `protobuf:"bytes,25,opt,name=jump_target,json=jumpTarget,proto3,oneof"`
+	JumpTarget *Verse `protobuf:"bytes,26,opt,name=jump_target,json=jumpTarget,proto3,oneof"`
 }
 
 type EverythingEverywhereAllAtOnce_RockForm struct {
-	RockForm *Rock `protobuf:"bytes,26,opt,name=rock_form,json=rockForm,proto3,oneof"`
+	RockForm *Rock `protobuf:"bytes,27,opt,name=rock_form,json=rockForm,proto3,oneof"`
 }
 
 func (*EverythingEverywhereAllAtOnce_AbsurdAct) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
@@ -495,7 +503,7 @@ var File_testpb_test_proto protoreflect.FileDescriptor
 
 const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
-	"\x11testpb/test.proto\x12\x06testpb\"\xc2\v\n" +
+	"\x11testpb/test.proto\x12\x06testpb\"\xf5\f\n" +
 	"\x1dEverythingEverywhereAllAtOnce\x12\x1b\n" +
 	"\talter_ego\x18\x01 \x01(\tR\balterEgo\x12\x17\n" +
 	"\abe_kind\x18\x02 \x01(\bR\x06beKind\x12&\n" +
@@ -527,23 +535,27 @@ const file_testpb_test_proto_rawDesc = "" +
 	"multiverse\x12e\n" +
 	"\x10deirdre_trophies\x18\x15 \x03(\v2:.testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntryR\x0fdeirdreTrophies\x12V\n" +
 	"\vverse_index\x18\x16 \x03(\v25.testpb.EverythingEverywhereAllAtOnce.VerseIndexEntryR\n" +
-	"verseIndex\x12\x1f\n" +
+	"verseIndex\x12`\n" +
+	"\x0froads_not_taken\x18\x17 \x03(\v28.testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntryR\rroadsNotTaken\x12\x1f\n" +
 	"\n" +
-	"absurd_act\x18\x17 \x01(\tH\x00R\tabsurdAct\x12\x1f\n" +
+	"absurd_act\x18\x18 \x01(\tH\x00R\tabsurdAct\x12\x1f\n" +
 	"\n" +
-	"paper_cuts\x18\x18 \x01(\x05H\x00R\tpaperCuts\x120\n" +
-	"\vjump_target\x18\x19 \x01(\v2\r.testpb.VerseH\x00R\n" +
+	"paper_cuts\x18\x19 \x01(\x05H\x00R\tpaperCuts\x120\n" +
+	"\vjump_target\x18\x1a \x01(\v2\r.testpb.VerseH\x00R\n" +
 	"jumpTarget\x12+\n" +
-	"\trock_form\x18\x1a \x01(\v2\f.testpb.RockH\x00R\brockForm\x12-\n" +
-	"\x10rocks_in_silence\x18\x1b \x01(\x05H\x01R\x0erocksInSilence\x88\x01\x01\x126\n" +
-	"\rhot_dog_verse\x18\x1c \x01(\v2\r.testpb.VerseH\x02R\vhotDogVerse\x88\x01\x01\x12*\n" +
-	"\x0ebagel_toppings\x18\x1d \x01(\fH\x03R\rbagelToppings\x88\x01\x01\x1aB\n" +
+	"\trock_form\x18\x1b \x01(\v2\f.testpb.RockH\x00R\brockForm\x12-\n" +
+	"\x10rocks_in_silence\x18\x1c \x01(\x05H\x01R\x0erocksInSilence\x88\x01\x01\x126\n" +
+	"\rhot_dog_verse\x18\x1d \x01(\v2\r.testpb.VerseH\x02R\vhotDogVerse\x88\x01\x01\x12*\n" +
+	"\x0ebagel_toppings\x18\x1e \x01(\fH\x03R\rbagelToppings\x88\x01\x01\x1aB\n" +
 	"\x14DeirdreTrophiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a=\n" +
 	"\x0fVerseIndexEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0e\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aO\n" +
+	"\x12RoadsNotTakenEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12#\n" +
+	"\x05value\x18\x02 \x01(\v2\r.testpb.VerseR\x05value:\x028\x01B\x0e\n" +
 	"\fjump_triggerB\x13\n" +
 	"\x11_rocks_in_silenceB\x10\n" +
 	"\x0e_hot_dog_verseB\x11\n" +
@@ -576,7 +588,7 @@ func file_testpb_test_proto_rawDescGZIP() []byte {
 }
 
 var file_testpb_test_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_testpb_test_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_testpb_test_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_testpb_test_proto_goTypes = []any{
 	(Mood)(0),                             // 0: testpb.Mood
 	(*EverythingEverywhereAllAtOnce)(nil), // 1: testpb.EverythingEverywhereAllAtOnce
@@ -584,22 +596,25 @@ var file_testpb_test_proto_goTypes = []any{
 	(*Rock)(nil),                          // 3: testpb.Rock
 	nil,                                   // 4: testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
 	nil,                                   // 5: testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
+	nil,                                   // 6: testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntry
 }
 var file_testpb_test_proto_depIdxs = []int32{
-	2, // 0: testpb.EverythingEverywhereAllAtOnce.home_verse:type_name -> testpb.Verse
-	0, // 1: testpb.EverythingEverywhereAllAtOnce.mood:type_name -> testpb.Mood
-	2, // 2: testpb.EverythingEverywhereAllAtOnce.multiverse:type_name -> testpb.Verse
-	4, // 3: testpb.EverythingEverywhereAllAtOnce.deirdre_trophies:type_name -> testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
-	5, // 4: testpb.EverythingEverywhereAllAtOnce.verse_index:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
-	2, // 5: testpb.EverythingEverywhereAllAtOnce.jump_target:type_name -> testpb.Verse
-	3, // 6: testpb.EverythingEverywhereAllAtOnce.rock_form:type_name -> testpb.Rock
-	2, // 7: testpb.EverythingEverywhereAllAtOnce.hot_dog_verse:type_name -> testpb.Verse
-	2, // 8: testpb.Verse.next_verse:type_name -> testpb.Verse
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	2,  // 0: testpb.EverythingEverywhereAllAtOnce.home_verse:type_name -> testpb.Verse
+	0,  // 1: testpb.EverythingEverywhereAllAtOnce.mood:type_name -> testpb.Mood
+	2,  // 2: testpb.EverythingEverywhereAllAtOnce.multiverse:type_name -> testpb.Verse
+	4,  // 3: testpb.EverythingEverywhereAllAtOnce.deirdre_trophies:type_name -> testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
+	5,  // 4: testpb.EverythingEverywhereAllAtOnce.verse_index:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
+	6,  // 5: testpb.EverythingEverywhereAllAtOnce.roads_not_taken:type_name -> testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntry
+	2,  // 6: testpb.EverythingEverywhereAllAtOnce.jump_target:type_name -> testpb.Verse
+	3,  // 7: testpb.EverythingEverywhereAllAtOnce.rock_form:type_name -> testpb.Rock
+	2,  // 8: testpb.EverythingEverywhereAllAtOnce.hot_dog_verse:type_name -> testpb.Verse
+	2,  // 9: testpb.Verse.next_verse:type_name -> testpb.Verse
+	2,  // 10: testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntry.value:type_name -> testpb.Verse
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_testpb_test_proto_init() }
@@ -619,7 +634,7 @@ func file_testpb_test_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_testpb_test_proto_rawDesc), len(file_testpb_test_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
