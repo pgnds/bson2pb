@@ -30,11 +30,12 @@ message EverythingEverywhereAllAtOnce {
     string absurd_act = 23;
     int32 paper_cuts  = 24;
     Verse jump_target = 25;
+    Rock rock_form    = 26;
   }
 
-  optional int32 rocks_in_silence = 26;
-  optional Verse hot_dog_verse    = 27;
-  optional bytes bagel_toppings   = 28;
+  optional int32 rocks_in_silence = 27;
+  optional Verse hot_dog_verse    = 28;
+  optional bytes bagel_toppings   = 29;
 }
 
 message Verse {
@@ -42,6 +43,8 @@ message Verse {
   int32 jump_count = 2;
   Verse next_verse = 3;
 }
+
+message Rock { string name = 1; }
 
 enum Mood {
   MOOD_UNSPECIFIED = 0;

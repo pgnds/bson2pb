@@ -102,10 +102,11 @@ type EverythingEverywhereAllAtOnce struct {
 	//	*EverythingEverywhereAllAtOnce_AbsurdAct
 	//	*EverythingEverywhereAllAtOnce_PaperCuts
 	//	*EverythingEverywhereAllAtOnce_JumpTarget
+	//	*EverythingEverywhereAllAtOnce_RockForm
 	JumpTrigger    isEverythingEverywhereAllAtOnce_JumpTrigger `protobuf_oneof:"jump_trigger"`
-	RocksInSilence *int32                                      `protobuf:"varint,26,opt,name=rocks_in_silence,json=rocksInSilence,proto3,oneof" json:"rocks_in_silence,omitempty"`
-	HotDogVerse    *Verse                                      `protobuf:"bytes,27,opt,name=hot_dog_verse,json=hotDogVerse,proto3,oneof" json:"hot_dog_verse,omitempty"`
-	BagelToppings  []byte                                      `protobuf:"bytes,28,opt,name=bagel_toppings,json=bagelToppings,proto3,oneof" json:"bagel_toppings,omitempty"`
+	RocksInSilence *int32                                      `protobuf:"varint,27,opt,name=rocks_in_silence,json=rocksInSilence,proto3,oneof" json:"rocks_in_silence,omitempty"`
+	HotDogVerse    *Verse                                      `protobuf:"bytes,28,opt,name=hot_dog_verse,json=hotDogVerse,proto3,oneof" json:"hot_dog_verse,omitempty"`
+	BagelToppings  []byte                                      `protobuf:"bytes,29,opt,name=bagel_toppings,json=bagelToppings,proto3,oneof" json:"bagel_toppings,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -328,6 +329,15 @@ func (x *EverythingEverywhereAllAtOnce) GetJumpTarget() *Verse {
 	return nil
 }
 
+func (x *EverythingEverywhereAllAtOnce) GetRockForm() *Rock {
+	if x != nil {
+		if x, ok := x.JumpTrigger.(*EverythingEverywhereAllAtOnce_RockForm); ok {
+			return x.RockForm
+		}
+	}
+	return nil
+}
+
 func (x *EverythingEverywhereAllAtOnce) GetRocksInSilence() int32 {
 	if x != nil && x.RocksInSilence != nil {
 		return *x.RocksInSilence
@@ -365,11 +375,17 @@ type EverythingEverywhereAllAtOnce_JumpTarget struct {
 	JumpTarget *Verse `protobuf:"bytes,25,opt,name=jump_target,json=jumpTarget,proto3,oneof"`
 }
 
+type EverythingEverywhereAllAtOnce_RockForm struct {
+	RockForm *Rock `protobuf:"bytes,26,opt,name=rock_form,json=rockForm,proto3,oneof"`
+}
+
 func (*EverythingEverywhereAllAtOnce_AbsurdAct) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
 
 func (*EverythingEverywhereAllAtOnce_PaperCuts) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
 
 func (*EverythingEverywhereAllAtOnce_JumpTarget) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
+
+func (*EverythingEverywhereAllAtOnce_RockForm) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
 
 type Verse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -431,11 +447,55 @@ func (x *Verse) GetNextVerse() *Verse {
 	return nil
 }
 
+type Rock struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Rock) Reset() {
+	*x = Rock{}
+	mi := &file_testpb_test_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Rock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Rock) ProtoMessage() {}
+
+func (x *Rock) ProtoReflect() protoreflect.Message {
+	mi := &file_testpb_test_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Rock.ProtoReflect.Descriptor instead.
+func (*Rock) Descriptor() ([]byte, []int) {
+	return file_testpb_test_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Rock) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 var File_testpb_test_proto protoreflect.FileDescriptor
 
 const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
-	"\x11testpb/test.proto\x12\x06testpb\"\x95\v\n" +
+	"\x11testpb/test.proto\x12\x06testpb\"\xc2\v\n" +
 	"\x1dEverythingEverywhereAllAtOnce\x12\x1b\n" +
 	"\talter_ego\x18\x01 \x01(\tR\balterEgo\x12\x17\n" +
 	"\abe_kind\x18\x02 \x01(\bR\x06beKind\x12&\n" +
@@ -473,10 +533,11 @@ const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
 	"paper_cuts\x18\x18 \x01(\x05H\x00R\tpaperCuts\x120\n" +
 	"\vjump_target\x18\x19 \x01(\v2\r.testpb.VerseH\x00R\n" +
-	"jumpTarget\x12-\n" +
-	"\x10rocks_in_silence\x18\x1a \x01(\x05H\x01R\x0erocksInSilence\x88\x01\x01\x126\n" +
-	"\rhot_dog_verse\x18\x1b \x01(\v2\r.testpb.VerseH\x02R\vhotDogVerse\x88\x01\x01\x12*\n" +
-	"\x0ebagel_toppings\x18\x1c \x01(\fH\x03R\rbagelToppings\x88\x01\x01\x1aB\n" +
+	"jumpTarget\x12+\n" +
+	"\trock_form\x18\x1a \x01(\v2\f.testpb.RockH\x00R\brockForm\x12-\n" +
+	"\x10rocks_in_silence\x18\x1b \x01(\x05H\x01R\x0erocksInSilence\x88\x01\x01\x126\n" +
+	"\rhot_dog_verse\x18\x1c \x01(\v2\r.testpb.VerseH\x02R\vhotDogVerse\x88\x01\x01\x12*\n" +
+	"\x0ebagel_toppings\x18\x1d \x01(\fH\x03R\rbagelToppings\x88\x01\x01\x1aB\n" +
 	"\x14DeirdreTrophiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a=\n" +
@@ -492,7 +553,9 @@ const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
 	"jump_count\x18\x02 \x01(\x05R\tjumpCount\x12,\n" +
 	"\n" +
-	"next_verse\x18\x03 \x01(\v2\r.testpb.VerseR\tnextVerse*Y\n" +
+	"next_verse\x18\x03 \x01(\v2\r.testpb.VerseR\tnextVerse\"\x1a\n" +
+	"\x04Rock\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name*Y\n" +
 	"\x04Mood\x12\x14\n" +
 	"\x10MOOD_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fMOOD_NIHILISTIC\x10\x01\x12\r\n" +
@@ -513,28 +576,30 @@ func file_testpb_test_proto_rawDescGZIP() []byte {
 }
 
 var file_testpb_test_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_testpb_test_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_testpb_test_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_testpb_test_proto_goTypes = []any{
 	(Mood)(0),                             // 0: testpb.Mood
 	(*EverythingEverywhereAllAtOnce)(nil), // 1: testpb.EverythingEverywhereAllAtOnce
 	(*Verse)(nil),                         // 2: testpb.Verse
-	nil,                                   // 3: testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
-	nil,                                   // 4: testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
+	(*Rock)(nil),                          // 3: testpb.Rock
+	nil,                                   // 4: testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
+	nil,                                   // 5: testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
 }
 var file_testpb_test_proto_depIdxs = []int32{
 	2, // 0: testpb.EverythingEverywhereAllAtOnce.home_verse:type_name -> testpb.Verse
 	0, // 1: testpb.EverythingEverywhereAllAtOnce.mood:type_name -> testpb.Mood
 	2, // 2: testpb.EverythingEverywhereAllAtOnce.multiverse:type_name -> testpb.Verse
-	3, // 3: testpb.EverythingEverywhereAllAtOnce.deirdre_trophies:type_name -> testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
-	4, // 4: testpb.EverythingEverywhereAllAtOnce.verse_index:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
+	4, // 3: testpb.EverythingEverywhereAllAtOnce.deirdre_trophies:type_name -> testpb.EverythingEverywhereAllAtOnce.DeirdreTrophiesEntry
+	5, // 4: testpb.EverythingEverywhereAllAtOnce.verse_index:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
 	2, // 5: testpb.EverythingEverywhereAllAtOnce.jump_target:type_name -> testpb.Verse
-	2, // 6: testpb.EverythingEverywhereAllAtOnce.hot_dog_verse:type_name -> testpb.Verse
-	2, // 7: testpb.Verse.next_verse:type_name -> testpb.Verse
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	3, // 6: testpb.EverythingEverywhereAllAtOnce.rock_form:type_name -> testpb.Rock
+	2, // 7: testpb.EverythingEverywhereAllAtOnce.hot_dog_verse:type_name -> testpb.Verse
+	2, // 8: testpb.Verse.next_verse:type_name -> testpb.Verse
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_testpb_test_proto_init() }
@@ -546,6 +611,7 @@ func file_testpb_test_proto_init() {
 		(*EverythingEverywhereAllAtOnce_AbsurdAct)(nil),
 		(*EverythingEverywhereAllAtOnce_PaperCuts)(nil),
 		(*EverythingEverywhereAllAtOnce_JumpTarget)(nil),
+		(*EverythingEverywhereAllAtOnce_RockForm)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -553,7 +619,7 @@ func file_testpb_test_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_testpb_test_proto_rawDesc), len(file_testpb_test_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -149,27 +149,9 @@ func buildPlan(
 			fp.offset = sf.Offset
 		}
 
-		fp.kind = fd.Kind()
-		if fp.kind == protoreflect.MessageKind &&
-			(!fd.IsMap() || fd.MapValue().Kind() == protoreflect.MessageKind) {
-			var childType reflect.Type
-			if ok {
-				childType = sf.Type.Elem()
-				if fd.IsList() || fd.IsMap() {
-					childType = childType.Elem()
-				}
-			}
-
-			if fd.IsMap() {
-				fp.msg = buildPlan(fd.MapValue().Message(), seen, childType)
-			} else {
-				fp.msg = buildPlan(fd.Message(), seen, childType)
-			}
-		}
-
 		od := fd.ContainingOneof()
-		if od != nil && !od.IsSynthetic() {
-			fp.shape = shapeOneof
+		isOneof := od != nil && !od.IsSynthetic()
+		if isOneof {
 			isf := oneofs[od.Name()]
 			fp.goTyp = isf.Type
 			// set offset to start on shared interfae field
@@ -179,6 +161,31 @@ func buildPlan(
 			probe.Set(fd, probe.NewField(fd))
 			iface := reflect.ValueOf(probe.Interface()).Elem().FieldByIndex(isf.Index)
 			fp.wrapTyp = iface.Elem().Type().Elem()
+
+		}
+
+		fp.kind = fd.Kind()
+		if fp.kind == protoreflect.MessageKind &&
+			(!fd.IsMap() || fd.MapValue().Kind() == protoreflect.MessageKind) {
+			var childType reflect.Type
+			if ok {
+				childType = sf.Type.Elem()
+				if fd.IsList() || fd.IsMap() {
+					childType = childType.Elem()
+				}
+			} else if isOneof {
+				childType = fp.wrapTyp.Field(0).Type.Elem()
+			}
+
+			if fd.IsMap() {
+				fp.msg = buildPlan(fd.MapValue().Message(), seen, childType)
+			} else {
+				fp.msg = buildPlan(fd.Message(), seen, childType)
+			}
+		}
+
+		if isOneof {
+			fp.shape = shapeOneof
 		} else if od != nil &&
 			fp.kind != protoreflect.MessageKind && fp.kind != protoreflect.BytesKind {
 			fp.shape = shapeOneof

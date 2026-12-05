@@ -958,6 +958,17 @@ func TestConvertOneOf(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "oneof message type used only in oneof",
+			raw: doc(bson.D{{Key: "rock_form", Value: bson.D{
+				{Key: "name", Value: "x"},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_RockForm{
+					RockForm: &testpb.Rock{Name: "x"},
+				},
+			},
+		},
 	}
 
 	runConvertCases(t, cases)
