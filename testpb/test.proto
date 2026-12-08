@@ -2,6 +2,8 @@ syntax = "proto3";
 package testpb;
 option go_package = "github.com/pgnds/bson2pb/testpb";
 
+import "google/protobuf/timestamp.proto";
+
 message EverythingEverywhereAllAtOnce {
   string alter_ego                    = 1;
   bool be_kind                        = 2;
@@ -32,11 +34,16 @@ message EverythingEverywhereAllAtOnce {
     int32 paper_cuts  = 25;
     Verse jump_target = 26;
     Rock rock_form    = 27;
+    google.protobuf.Timestamp jump_moment = 34;
   }
 
   optional int32 rocks_in_silence = 28;
   optional Verse hot_dog_verse    = 29;
   optional bytes bagel_toppings   = 30;
+
+  google.protobuf.Timestamp audit_deadline              = 31;
+  repeated google.protobuf.Timestamp missed_deadlines   = 32;
+  map<string, google.protobuf.Timestamp> verse_jumped_at = 33;
 }
 
 message Verse {

@@ -15,6 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type shape uint8
@@ -35,8 +36,9 @@ var plans sync.Map
 var plansMu sync.Mutex
 
 type msgPlan struct {
-	byName map[string]*fieldPlan
-	typ    reflect.Type
+	byName      map[string]*fieldPlan
+	typ         reflect.Type
+	isTimestamp bool
 }
 
 type fieldPlan struct {
@@ -117,6 +119,10 @@ func buildPlan(
 	}
 	seen[md] = p
 	fields := md.Fields()
+
+	if md.FullName() == "google.protobuf.Timestamp" {
+		p.isTimestamp = true
+	}
 
 	msf := map[protoreflect.FieldNumber]reflect.StructField{}
 	oneofs := map[protoreflect.Name]reflect.StructField{}
@@ -405,7 +411,27 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 }
 
 func decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
-	if typ != 0x03 {
+	if typ == 0x09 && fp.msg.isTimestamp {
+		epochTime, err := readInt64(val)
+		if err != nil {
+			return fmt.Errorf("malformed timestamp: %w", err)
+		}
+
+		s, ms := epochTime/1_000, epochTime%1_000
+		if ms < 0 {
+			s -= 1
+			ms += 1000
+		}
+		ns := int32(ms * 1_000_000)
+		ts := &timestamppb.Timestamp{Seconds: s, Nanos: ns}
+		err = ts.CheckValid()
+		if err != nil {
+			return fmt.Errorf("timestamp out of range: %w", err)
+		}
+
+		*(**timestamppb.Timestamp)(ptr) = ts
+		return nil
+	} else if typ != 0x03 {
 		return fmt.Errorf("malformed value: want document, got BSON type 0x%02x", typ)
 	}
 

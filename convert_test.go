@@ -4,9 +4,11 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	bson2pb "github.com/pgnds/bson2pb"
 	"github.com/pgnds/bson2pb/testpb"
@@ -1079,6 +1081,164 @@ func TestConvertRegex(t *testing.T) {
 			name:    "truncated",
 			raw:     truncatedRegex(),
 			wantErr: `field "zz": malformed value: truncated`,
+		},
+	}
+
+	runConvertCases(t, cases)
+}
+
+func TestConvertTimestamp(t *testing.T) {
+	cases := []convertCase{
+		{
+			name: "datetime with millis",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(1733650000123)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 1733650000, Nanos: 123000000},
+			},
+		},
+		{
+			name: "go time.Time",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: time.Date(2022, 3, 25, 18, 0, 0, 0, time.UTC)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: timestamppb.New(time.Date(2022, 3, 25, 18, 0, 0, 0, time.UTC)),
+			},
+		},
+		{
+			name: "non-UTC zone is same instant",
+			raw: doc(bson.D{{Key: "audit_deadline",
+				Value: time.Date(2022, 3, 25, 11, 0, 0, 0, time.FixedZone("PDT", -7*3600))}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: timestamppb.New(time.Date(2022, 3, 25, 18, 0, 0, 0, time.UTC)),
+			},
+		},
+		{
+			name: "sub-millisecond dropped by BSON",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: time.Unix(5, 123456789)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 5, Nanos: 123000000},
+			},
+		},
+		{
+			name: "epoch is set, not nil",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(0)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AuditDeadline: &timestamppb.Timestamp{}},
+		},
+		{
+			name: "pre-1970 with millis",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(-1500)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: -2, Nanos: 500000000},
+			},
+		},
+		{
+			name: "one milli before epoch",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(-1)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: -1, Nanos: 999000000},
+			},
+		},
+		{
+			name: "pre-1970 whole second",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(-1000)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: -1},
+			},
+		},
+		{
+			name: "max 9999-12-31T23:59:59.999Z",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(253402300799999)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 253402300799, Nanos: 999000000},
+			},
+		},
+		{
+			name: "min 0001-01-01T00:00:00Z",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(-62135596800000)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: -62135596800},
+			},
+		},
+		{
+			name:    "one milli after max",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(253402300800000)}}),
+			wantErr: "after 9999-12-31",
+		},
+		{
+			name:    "one milli before min",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: bson.DateTime(-62135596800001)}}),
+			wantErr: "before 0001-01-01",
+		},
+		{
+			name: "document form still works",
+			raw: doc(bson.D{{Key: "audit_deadline", Value: bson.D{
+				{Key: "seconds", Value: int64(5)},
+				{Key: "nanos", Value: int32(7)},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 5, Nanos: 7},
+			},
+		},
+		{
+			name: "duplicate key datetime replaces",
+			raw: doc(bson.D{
+				{Key: "audit_deadline", Value: bson.D{{Key: "seconds", Value: int64(99)}}},
+				{Key: "audit_deadline", Value: bson.DateTime(1500)},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 1, Nanos: 500000000},
+			},
+		},
+		{
+			name:    "int64 is not a date",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: int64(1733650000123)}}),
+			wantErr: "want document, got BSON type 0x12",
+		},
+		{
+			name:    "string is not a date",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00Z"}}),
+			wantErr: "want document, got BSON type 0x02",
+		},
+		{
+			name:    "datetime into non-timestamp message",
+			raw:     doc(bson.D{{Key: "home_verse", Value: bson.DateTime(1500)}}),
+			wantErr: "want document, got BSON type 0x09",
+		},
+		{
+			name: "repeated",
+			raw: doc(bson.D{{Key: "missed_deadlines", Value: bson.A{
+				bson.DateTime(1500),
+				bson.DateTime(-1500),
+				bson.D{{Key: "seconds", Value: int64(7)}},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				MissedDeadlines: []*timestamppb.Timestamp{
+					{Seconds: 1, Nanos: 500000000},
+					{Seconds: -2, Nanos: 500000000},
+					{Seconds: 7},
+				},
+			},
+		},
+		{
+			name: "map values each get their own",
+			raw: doc(bson.D{{Key: "verse_jumped_at", Value: bson.D{
+				{Key: "alpha", Value: bson.DateTime(1500)},
+				{Key: "raccacoonie", Value: bson.DateTime(-1500)},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				VerseJumpedAt: map[string]*timestamppb.Timestamp{
+					"alpha":       {Seconds: 1, Nanos: 500000000},
+					"raccacoonie": {Seconds: -2, Nanos: 500000000},
+				},
+			},
+		},
+		{
+			name: "oneof member",
+			raw:  doc(bson.D{{Key: "jump_moment", Value: bson.DateTime(1500)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_JumpMoment{
+					JumpMoment: &timestamppb.Timestamp{Seconds: 1, Nanos: 500000000},
+				},
+			},
 		},
 	}
 
