@@ -106,6 +106,16 @@ func readValue(typ byte, src []byte) (val []byte, rest []byte, err error) {
 			return nil, nil, errTruncated
 		}
 		size = int(n)
+	case 0x0B: // regex
+		patternEnd := bytes.IndexByte(src, 0x00)
+		if patternEnd < 0 {
+			return nil, nil, errTruncated
+		}
+		optionsEnd := bytes.IndexByte(src[patternEnd+1:], 0x00)
+		if optionsEnd < 0 {
+			return nil, nil, errTruncated
+		}
+		size = patternEnd + optionsEnd + 2
 	default:
 		return nil, nil, errUnsupportedType
 	}

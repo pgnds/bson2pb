@@ -1029,3 +1029,58 @@ func TestConvertOptional(t *testing.T) {
 
 	runConvertCases(t, cases)
 }
+
+func truncatedRegex() bson.Raw {
+	b := doc(bson.D{{Key: "zz", Value: bson.Regex{Pattern: "abc", Options: "i"}}})
+	return b[:len(b)-2]
+}
+
+func TestConvertRegex(t *testing.T) {
+	cases := []convertCase{
+		{
+			name: "unknown key skipped",
+			raw: doc(bson.D{
+				{Key: "zz", Value: bson.Regex{Pattern: "^verse-[0-9]+$", Options: "im"}},
+				{Key: "alter_ego", Value: "joy"},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AlterEgo: "joy"},
+		},
+		{
+			name: "empty pattern and options",
+			raw: doc(bson.D{
+				{Key: "zz", Value: bson.Regex{}},
+				{Key: "alter_ego", Value: "joy"},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AlterEgo: "joy"},
+		},
+		{
+			name: "between known fields",
+			raw: doc(bson.D{
+				{Key: "hot_dog_fingers", Value: int32(10)},
+				{Key: "zz", Value: bson.Regex{Pattern: "a.b", Options: "i"}},
+				{Key: "be_kind", Value: true},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogFingers: 10, BeKind: true},
+		},
+		{
+			name: "inside nested message",
+			raw: doc(bson.D{{Key: "home_verse", Value: bson.D{
+				{Key: "zz", Value: bson.Regex{Pattern: "a", Options: "i"}},
+				{Key: "name", Value: "Alpha"},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HomeVerse: &testpb.Verse{Name: "Alpha"}},
+		},
+		{
+			name:    "known string field",
+			raw:     doc(bson.D{{Key: "alter_ego", Value: bson.Regex{Pattern: "a"}}}),
+			wantErr: "want string, got BSON type 0x0b",
+		},
+		{
+			name:    "truncated",
+			raw:     truncatedRegex(),
+			wantErr: `field "zz": malformed value: truncated`,
+		},
+	}
+
+	runConvertCases(t, cases)
+}
