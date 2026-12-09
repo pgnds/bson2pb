@@ -249,6 +249,10 @@ func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 			return fmt.Errorf("field %q: malformed value: %w", key, err)
 		}
 
+		if typ == 0x0A {
+			continue
+		}
+
 		fp, ok := mp.byName[string(key)]
 		if !ok {
 			continue

@@ -1244,3 +1244,126 @@ func TestConvertTimestamp(t *testing.T) {
 
 	runConvertCases(t, cases)
 }
+
+func TestConvertNull(t *testing.T) {
+	cases := []convertCase{
+		{
+			name: "scalar",
+			raw:  doc(bson.D{{Key: "hot_dog_fingers", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "null does not clear earlier value",
+			raw: doc(bson.D{
+				{Key: "hot_dog_fingers", Value: 3},
+				{Key: "hot_dog_fingers", Value: nil},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogFingers: 3},
+		},
+		{
+			name: "value after null",
+			raw: doc(bson.D{
+				{Key: "hot_dog_fingers", Value: nil},
+				{Key: "hot_dog_fingers", Value: 3},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogFingers: 3},
+		},
+		{
+			name: "unknown field",
+			raw:  doc(bson.D{{Key: "zz", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "optional int32 stays unset",
+			raw:  doc(bson.D{{Key: "rocks_in_silence", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{RocksInSilence: nil},
+		},
+		{
+			name: "optional message stays unset",
+			raw:  doc(bson.D{{Key: "hot_dog_verse", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogVerse: nil},
+		},
+		{
+			name: "optional bytes stays unset",
+			raw:  doc(bson.D{{Key: "bagel_toppings", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{BagelToppings: nil},
+		},
+		{
+			name: "message",
+			raw:  doc(bson.D{{Key: "home_verse", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HomeVerse: nil},
+		},
+		{
+			name: "field inside nested message",
+			raw:  doc(bson.D{{Key: "home_verse", Value: bson.D{{Key: "name", Value: nil}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HomeVerse: &testpb.Verse{}},
+		},
+		{
+			name: "timestamp",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AuditDeadline: nil},
+		},
+		{
+			name: "repeated",
+			raw:  doc(bson.D{{Key: "fanny_pack_hits", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "map",
+			raw:  doc(bson.D{{Key: "deirdre_trophies", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "oneof scalar member",
+			raw:  doc(bson.D{{Key: "absurd_act", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{JumpTrigger: nil},
+		},
+		{
+			name: "oneof message member",
+			raw:  doc(bson.D{{Key: "jump_target", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{JumpTrigger: nil},
+		},
+		{
+			name: "oneof null does not clear other member",
+			raw: doc(bson.D{
+				{Key: "paper_cuts", Value: 3},
+				{Key: "absurd_act", Value: nil},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_PaperCuts{PaperCuts: 3},
+			},
+		},
+		{
+			name:    "null scalar element in array",
+			raw:     doc(bson.D{{Key: "fanny_pack_hits", Value: bson.A{1, nil, 3}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+		{
+			name:    "null first element in array",
+			raw:     doc(bson.D{{Key: "fanny_pack_hits", Value: bson.A{nil}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+		{
+			name:    "null message element in array",
+			raw:     doc(bson.D{{Key: "multiverse", Value: bson.A{nil}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+		{
+			name:    "null timestamp element in array",
+			raw:     doc(bson.D{{Key: "missed_deadlines", Value: bson.A{nil}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+		{
+			name:    "null scalar map value",
+			raw:     doc(bson.D{{Key: "deirdre_trophies", Value: bson.D{{Key: "k", Value: nil}}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+		{
+			name:    "null message map value",
+			raw:     doc(bson.D{{Key: "roads_not_taken", Value: bson.D{{Key: "k", Value: nil}}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+	}
+
+	runConvertCases(t, cases)
+}
