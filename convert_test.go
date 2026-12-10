@@ -250,9 +250,29 @@ func TestConvertInt64(t *testing.T) {
 			wantErr: "malformed",
 		},
 		{
-			name:    "int32 value",
-			raw:     doc(bson.D{{Key: "universes", Value: int32(64)}}),
-			wantErr: "malformed",
+			name: "int32 value",
+			raw:  doc(bson.D{{Key: "universes", Value: int32(64)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Universes: 64},
+		},
+		{
+			name: "int32 negative",
+			raw:  doc(bson.D{{Key: "universes", Value: int32(-64)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Universes: -64},
+		},
+		{
+			name: "double value",
+			raw:  doc(bson.D{{Key: "universes", Value: 64.0}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Universes: 64},
+		},
+		{
+			name:    "double fraction",
+			raw:     doc(bson.D{{Key: "universes", Value: 64.5}}),
+			wantErr: "not whole number",
+		},
+		{
+			name:    "double overflow",
+			raw:     doc(bson.D{{Key: "universes", Value: 9223372036854775808.0}}),
+			wantErr: "int overflow",
 		},
 		{
 			name: "zero",
@@ -340,9 +360,39 @@ func TestConvertInt64(t *testing.T) {
 			wantErr: "negative unsigned",
 		},
 		{
-			name:    "uint64 int32 value",
-			raw:     doc(bson.D{{Key: "tax_receipts", Value: int32(64)}}),
-			wantErr: "malformed",
+			name: "uint64 int32 value",
+			raw:  doc(bson.D{{Key: "tax_receipts", Value: int32(64)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{TaxReceipts: 64},
+		},
+		{
+			name:    "uint64 int32 negative",
+			raw:     doc(bson.D{{Key: "tax_receipts", Value: int32(-1)}}),
+			wantErr: "negative unsigned",
+		},
+		{
+			name: "uint64 double value",
+			raw:  doc(bson.D{{Key: "tax_receipts", Value: 64.0}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{TaxReceipts: 64},
+		},
+		{
+			name: "uint64 double above int64 max",
+			raw:  doc(bson.D{{Key: "tax_receipts", Value: 9223372036854775808.0}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{TaxReceipts: 1 << 63},
+		},
+		{
+			name:    "uint64 double overflow",
+			raw:     doc(bson.D{{Key: "tax_receipts", Value: 18446744073709551616.0}}),
+			wantErr: "int overflow",
+		},
+		{
+			name:    "uint64 double negative",
+			raw:     doc(bson.D{{Key: "tax_receipts", Value: -1.0}}),
+			wantErr: "negative unsigned",
+		},
+		{
+			name:    "uint64 double fraction",
+			raw:     doc(bson.D{{Key: "tax_receipts", Value: 64.5}}),
+			wantErr: "not whole number",
 		},
 		{
 			name: "fixed64",
@@ -363,11 +413,6 @@ func TestConvertInt64(t *testing.T) {
 			name:    "fixed64 negative",
 			raw:     doc(bson.D{{Key: "alpha_verses", Value: int64(-1)}}),
 			wantErr: "negative unsigned",
-		},
-		{
-			name:    "fixed64 int32 value",
-			raw:     doc(bson.D{{Key: "alpha_verses", Value: int32(64)}}),
-			wantErr: "malformed",
 		},
 	}
 
@@ -422,14 +467,14 @@ func TestConvertDouble(t *testing.T) {
 			wantErr: "malformed",
 		},
 		{
-			name:    "int64",
-			raw:     doc(bson.D{{Key: "improbability", Value: int64(1)}}),
-			wantErr: "malformed",
+			name: "int64",
+			raw:  doc(bson.D{{Key: "improbability", Value: int64(1)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Improbability: 1},
 		},
 		{
-			name:    "int32",
-			raw:     doc(bson.D{{Key: "improbability", Value: int32(1)}}),
-			wantErr: "malformed",
+			name: "int32",
+			raw:  doc(bson.D{{Key: "improbability", Value: int32(1)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Improbability: 1},
 		},
 		{
 			name:    "truncated",

@@ -30,7 +30,6 @@ const (
 
 var emptyBuf = [0]byte{}
 var errFloatOverflow = errors.New("float overflow")
-var errNegativeUnsigned = errors.New("negative unsigned")
 
 var plans sync.Map
 var plansMu sync.Mutex
@@ -292,48 +291,28 @@ func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 	switch fp.kind {
 	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind:
-		if typ != 0x10 {
-			return fmt.Errorf("malformed value: want int32, got BSON type 0x%02x", typ)
-		}
-		v, err := readInt32(val)
+		v, err := readInt32OrDouble(typ, val)
 		if err != nil {
 			return err
 		}
 		*(*int32)(ptr) = v
 	case protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
-		if typ != 0x12 {
-			return fmt.Errorf("malformed value: want int64, got BSON type 0x%02x", typ)
-		}
-		v, err := readInt64(val)
+		v, err := readInt64OrInt32(typ, val)
 		if err != nil {
 			return err
 		}
 		*(*int64)(ptr) = v
 	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind:
-		if typ != 0x10 {
-			return fmt.Errorf("malformed value: want int32, got BSON type 0x%02x", typ)
-		}
-		v, err := readInt32(val)
+		v, err := readUint32OrDouble(typ, val)
 		if err != nil {
 			return err
 		}
-		if v < 0 {
-			return errNegativeUnsigned
-		}
-
-		*(*uint32)(ptr) = uint32(v)
+		*(*uint32)(ptr) = v
 	case protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
-		if typ != 0x12 {
-			return fmt.Errorf("malformed value: want int64, got BSON type 0x%02x", typ)
-		}
-		v, err := readInt64(val)
+		v, err := readUint64OrDouble(typ, val)
 		if err != nil {
 			return err
 		}
-		if v < 0 {
-			return errNegativeUnsigned
-		}
-
 		*(*uint64)(ptr) = uint64(v)
 	case protoreflect.BoolKind:
 		if typ != 0x08 {
@@ -345,10 +324,7 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 		}
 		*(*bool)(ptr) = v
 	case protoreflect.DoubleKind, protoreflect.FloatKind:
-		if typ != 0x01 {
-			return fmt.Errorf("malformed value: want double, got BSON type 0x%02x", typ)
-		}
-		v, err := readDouble(val)
+		v, err := readDoubleOrInt(typ, val)
 		if err != nil {
 			return err
 		}
@@ -387,15 +363,17 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 		*(*[]byte)(ptr) = append(emptyBuf[:], v...)
 	case protoreflect.EnumKind:
 		var v int32
+		var err error
+
 		switch typ {
-		case 0x10:
-			var err error
-			v, err = readInt32(val)
+		case 0x10, 0x01:
+			v, err = readInt32OrDouble(typ, val)
 			if err != nil {
 				return err
 			}
 		case 0x02:
-			s, err := readStringBytes(val)
+			var s []byte
+			s, err = readStringBytes(val)
 			if err != nil {
 				return err
 			}
@@ -405,7 +383,8 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 			}
 			v = int32(e.Number())
 		default:
-			return fmt.Errorf("malformed value: want int32 or string, got BSON type 0x%02x", typ)
+			return fmt.Errorf(
+				"malformed value: want int32, double or string, got BSON type 0x%02x", typ)
 		}
 		*(*int32)(ptr) = v
 	default:
