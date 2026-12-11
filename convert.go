@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 	"unsafe"
 
@@ -30,6 +31,7 @@ const (
 
 var emptyBuf = [0]byte{}
 var errFloatOverflow = errors.New("float overflow")
+var errTimestampFraction = errors.New("timestamp has more than 9 fractional-second digits")
 
 var plans sync.Map
 var plansMu sync.Mutex
@@ -394,24 +396,47 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 }
 
 func decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
-	if typ == 0x09 && fp.msg.isTimestamp {
-		epochTime, err := readInt64(val)
-		if err != nil {
-			return fmt.Errorf("malformed timestamp: %w", err)
+	if fp.msg.isTimestamp && (typ == 0x09 || typ == 0x02) {
+		var s int64
+		var ns int32
+
+		switch typ {
+		case 0x09:
+			var ms int64
+			epochTime, err := readInt64(val)
+			if err != nil {
+				return fmt.Errorf("malformed timestamp: %w", err)
+			}
+
+			s, ms = epochTime/1_000, epochTime%1_000
+			if ms < 0 {
+				s -= 1
+				ms += 1000
+			}
+			ns = int32(ms * 1_000_000)
+		case 0x02:
+			b, err := readStringBytes(val)
+			if err != nil {
+				return fmt.Errorf("malformed string timestamp: %w", err)
+			}
+			str := string(b)
+			t, err := time.Parse(time.RFC3339Nano, str)
+			if err != nil {
+				return fmt.Errorf("malformed RFC3339 timestamp: %w", err)
+			}
+			i := strings.LastIndexByte(str, '.')  // start of subsecond field
+			j := strings.LastIndexAny(str, "Z-+") // start of timezone field
+			if i >= 0 && j >= i && j-i > len(".999999999") {
+				return errTimestampFraction
+			}
+			s, ns = t.Unix(), int32(t.Nanosecond())
 		}
 
-		s, ms := epochTime/1_000, epochTime%1_000
-		if ms < 0 {
-			s -= 1
-			ms += 1000
-		}
-		ns := int32(ms * 1_000_000)
 		ts := &timestamppb.Timestamp{Seconds: s, Nanos: ns}
-		err = ts.CheckValid()
+		err := ts.CheckValid()
 		if err != nil {
 			return fmt.Errorf("timestamp out of range: %w", err)
 		}
-
 		*(**timestamppb.Timestamp)(ptr) = ts
 		return nil
 	} else if typ != 0x03 {

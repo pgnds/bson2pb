@@ -1239,9 +1239,11 @@ func TestConvertTimestamp(t *testing.T) {
 			wantErr: "want document, got BSON type 0x12",
 		},
 		{
-			name:    "string is not a date",
-			raw:     doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00Z"}}),
-			wantErr: "want document, got BSON type 0x02",
+			name: "string date",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00Z"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 1648231200, Nanos: 0},
+			},
 		},
 		{
 			name:    "datetime into non-timestamp message",
@@ -1282,6 +1284,150 @@ func TestConvertTimestamp(t *testing.T) {
 			want: &testpb.EverythingEverywhereAllAtOnce{
 				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_JumpMoment{
 					JumpMoment: &timestamppb.Timestamp{Seconds: 1, Nanos: 500000000},
+				},
+			},
+		},
+		{
+			name: "string with positive offset",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T23:30:00+05:30"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 1648231200},
+			},
+		},
+		{
+			name: "string with negative offset and fraction",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T11:00:00.123456789-07:00"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 1648231200, Nanos: 123456789},
+			},
+		},
+		{
+			name: "string 1 fractional digit",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00.5Z"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 1648231200, Nanos: 500000000},
+			},
+		},
+		{
+			name: "string 9 fractional digits",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00.123456789Z"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 1648231200, Nanos: 123456789},
+			},
+		},
+		{
+			name:    "string 10 fractional digits",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00.1234567891Z"}}),
+			wantErr: "more than 9 fractional-second digits",
+		},
+		{
+			name:    "string 10 fractional digits with offset",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00.1234567891+02:00"}}),
+			wantErr: "more than 9 fractional-second digits",
+		},
+		{
+			name: "string pre-1970 with fraction",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "1969-12-31T23:59:59.5Z"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: -1, Nanos: 500000000},
+			},
+		},
+		{
+			name: "string max",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "9999-12-31T23:59:59.999999999Z"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: 253402300799, Nanos: 999999999},
+			},
+		},
+		{
+			name: "string min",
+			raw:  doc(bson.D{{Key: "audit_deadline", Value: "0001-01-01T00:00:00Z"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				AuditDeadline: &timestamppb.Timestamp{Seconds: -62135596800},
+			},
+		},
+		{
+			name:    "string year 0000",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "0000-12-31T23:59:59Z"}}),
+			wantErr: "before 0001-01-01",
+		},
+		{
+			name:    "string offset pushes past max",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "9999-12-31T23:59:59-00:01"}}),
+			wantErr: "after 9999-12-31",
+		},
+		{
+			name:    "string junk",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "not a date"}}),
+			wantErr: "malformed RFC3339 timestamp",
+		},
+		{
+			name:    "string date only",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25"}}),
+			wantErr: "malformed RFC3339 timestamp",
+		},
+		{
+			name:    "string missing zone",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00"}}),
+			wantErr: "malformed RFC3339 timestamp",
+		},
+		{
+			name:    "string lowercase z",
+			raw:     doc(bson.D{{Key: "audit_deadline", Value: "2022-03-25T18:00:00z"}}),
+			wantErr: "malformed RFC3339 timestamp",
+		},
+		{
+			name:    "string into non-timestamp message",
+			raw:     doc(bson.D{{Key: "home_verse", Value: "2022-03-25T18:00:00Z"}}),
+			wantErr: "want document, got BSON type 0x02",
+		},
+		{
+			name: "repeated mixes string, datetime and document",
+			raw: doc(bson.D{{Key: "missed_deadlines", Value: bson.A{
+				"2022-03-25T18:00:00Z",
+				bson.DateTime(1500),
+				bson.D{{Key: "seconds", Value: int64(7)}},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				MissedDeadlines: []*timestamppb.Timestamp{
+					{Seconds: 1648231200},
+					{Seconds: 1, Nanos: 500000000},
+					{Seconds: 7},
+				},
+			},
+		},
+		{
+			name:    "repeated null element",
+			raw:     doc(bson.D{{Key: "missed_deadlines", Value: bson.A{bson.DateTime(1500), nil}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+		{
+			name:    "repeated int32 element",
+			raw:     doc(bson.D{{Key: "missed_deadlines", Value: bson.A{int32(5)}}}),
+			wantErr: "want document, got BSON type 0x10",
+		},
+		{
+			name: "map string value",
+			raw: doc(bson.D{{Key: "verse_jumped_at", Value: bson.D{
+				{Key: "alpha", Value: "2022-03-25T18:00:00Z"},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				VerseJumpedAt: map[string]*timestamppb.Timestamp{
+					"alpha": {Seconds: 1648231200},
+				},
+			},
+		},
+		{
+			name:    "map null value",
+			raw:     doc(bson.D{{Key: "verse_jumped_at", Value: bson.D{{Key: "alpha", Value: nil}}}}),
+			wantErr: "got BSON type 0x0a",
+		},
+		{
+			name: "oneof string member",
+			raw:  doc(bson.D{{Key: "jump_moment", Value: "2022-03-25T18:00:00Z"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_JumpMoment{
+					JumpMoment: &timestamppb.Timestamp{Seconds: 1648231200},
 				},
 			},
 		},
