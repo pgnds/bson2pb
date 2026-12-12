@@ -1,0 +1,359 @@
+syntax = "proto3";
+package testpb;
+option go_package = "github.com/pgnds/bson2pb/testpb";
+
+import "google/protobuf/timestamp.proto";
+
+// Messages for the MongoDB driver benchmark corpora kept in testdata/bench
+// (mongodb/specifications: source/benchmarking/data/extended_bson.tgz and
+// single_and_multi_document.tgz).
+//
+// Field names are the BSON keys verbatim, since Convert matches keys on the
+// proto field name.
+//
+// large_doc.json has no message: it holds ~94k top-level keys of mixed
+// string/int values, and ~15k of those keys start with a digit, so they
+// can't be proto field names.
+
+// flat_bson.json: one wide document of scalars.
+message FlatBson {
+  double pfZSRHnn = 1;
+  int32 XeRkAyCq  = 2;
+  string oRWMNJTE = 3;
+  string hnVgYIQi = 4;
+  string cxOHMeDJ = 5;
+  string MeUYSkPS = 6;
+  bool IsorvnMR   = 7;
+  bool vvUeXASH   = 8;
+  bool zEgGhhZf   = 9;
+  int32 SUWXijHT  = 10;
+  bool HicJbMpj   = 11;
+  int32 ijwXMKqI  = 12;
+  bool RemSsnnR   = 13;
+  string McpOBmaR = 14;
+  int32 ddVenEkK  = 15;
+  string CqCssWxW = 16;
+  double taoNnQYY = 17;
+  int32 MXMxLVBk  = 18;
+  bool yeTUgNrU   = 19;
+  string vkEDWgmN = 20;
+  double TgSwBbgp = 21;
+  int64 FDYGeSiR  = 22;
+  string xrzGnsEK = 23;
+  int32 VVvwKVRG  = 24;
+  int64 TmUnYUrv  = 25;
+  string OCsIhHxq = 26;
+  bool pKjOghFa   = 27;
+  int64 VCSKFCoE  = 28;
+  double yKfZnGKG = 29;
+  int32 UKwbAKGw  = 30;
+  string iFFGfTXc = 31;
+  string RwAVVKHM = 32;
+  int64 AtWNZJXa  = 33;
+  double XxvXmHiQ = 34;
+  int64 wmDLUkXt  = 35;
+  int64 zSYvADVf  = 36;
+  bool VcCSqSmp   = 37;
+  string jmglLvAS = 38;
+  string ZmtEJFSO = 39;
+  int32 MqfkBZJF  = 40;
+  int64 doshbrpF  = 41;
+  double jWaFvVAz = 42;
+  bool LVNIFCYm   = 43;
+  int32 VplFgewF  = 44;
+  string eRTIdIJR = 45;
+  int64 zswQbWEI  = 46;
+  double obcwwqWZ = 47;
+  string vlSZaxCV = 48;
+  string QobifTeZ = 49;
+  int64 XXKbyIXG  = 50;
+  string dNSuxlSU = 51;
+  double HrUPbFHD = 52;
+  double XEBqaXkB = 53;
+  int64 xWpeGNjl  = 54;
+  bool aicoMxZq   = 55;
+  double LngvlnTV = 56;
+  string WYJdGJLu = 57;
+  bool TRpgnInA   = 58;
+  bool JhImQOkw   = 59;
+  int64 KMKBtlov  = 60;
+  double gySFZeAE = 61;
+  string RPsQhgRD = 62;
+  string rmzUAgmk = 63;
+  string Ibrdrtgg = 64;
+  bool WmMOvgFc   = 65;
+  string KnhgtAOJ = 66;
+  bool qrJASGzU   = 67;
+  bool egxZaSsw   = 68;
+  int64 cVjWCrlu  = 69;
+  string OfTmCvDx = 70;
+  bool MNuWZMLP   = 71;
+  string JrJzKiIx = 72;
+  double JzgaUWVG = 73;
+  bool WHSQVLKG   = 74;
+  string SYtZkQbC = 75;
+  int32 nBKWWUWk  = 76;
+  int32 Rbxpznea  = 77;
+  string tIJEYSYM = 78;
+  string dHsYhRbV = 79;
+  double iwfbMdcv = 80;
+  int32 dCLfYqqM  = 81;
+  int64 ahFCBmqT  = 82;
+  int64 TkXMwZlU  = 83;
+  string LUPqMOHS = 84;
+  double hwHOTmmW = 85;
+  bool kfvcFmKw   = 86;
+  int64 bkuaZWRT  = 87;
+  int32 nKhiSITP  = 88;
+  string CYhSCkWB = 89;
+  string vSLTtfDF = 90;
+  string CEtYKsdd = 91;
+  double dVkWIafN = 92;
+  double HQiykral = 93;
+  string YDHWnEXV = 94;
+  double pacTBmxE = 95;
+  int32 ddPdLgGg  = 96;
+  string xWUlYggc = 97;
+  string dpbwfSRb = 98;
+  int32 AgYYbYPr  = 99;
+  bool wjfyueDC   = 100;
+  string fEheUtop = 101;
+  int32 pOMEwSod  = 102;
+  int32 BwTXiovJ  = 103;
+  string TDUzNJiH = 104;
+  int32 KyxOoCqS  = 105;
+  string zMCFzcWY = 106;
+  bool FpduyhQP   = 107;
+  double JXMyYkfb = 108;
+  string yXSBbPeT = 109;
+  string wjAWaOog = 110;
+  string cepcgozk = 111;
+  int64 DQBQcQFj  = 112;
+  int64 sYtnozSc  = 113;
+  string BBqZInWV = 114;
+  string dtywOLeD = 115;
+  string WoFGfdvb = 116;
+  bool zDzSGNnW   = 117;
+  double ReOZakjB = 118;
+  string uMDWqLMf = 119;
+  int32 GiAHzFII  = 120;
+  int64 UtbwOKLt  = 121;
+  int32 DJsnHZIC  = 122;
+  int64 SqNvlUZF  = 123;
+  int32 PvfnpsMV  = 124;
+  bool UpdMADoN   = 125;
+  string jbUymqiB = 126;
+  int32 qHzOMXeT  = 127;
+  bool XGxlHrXf   = 128;
+  bool sGWJTAcT   = 129;
+  string VtzeOlCT = 130;
+  double mlfZVfVT = 131;
+  int64 HVHyetUM  = 132;
+  string gErhgZTh = 133;
+  int32 omnwvBbA  = 134;
+  int64 AgSNVyBb  = 135;
+  double CDIGOuIZ = 136;
+  int32 CFujXoob  = 137;
+  int64 reiKnuza  = 138;
+  double PjKiuWnQ = 139;
+  double pQyCJaEd = 140;
+  int64 xZOksssj  = 141;
+  int64 AMQrGQmu  = 142;
+  double HQeCoswW = 143;
+  string pPtPsgRl = 144;
+  string _id      = 145;
+}
+
+// deep_bson.json: a binary tree of right/left subdocuments with string leaves.
+message DeepBson {
+  DeepBson right    = 1;
+  DeepBson left     = 2;
+  string rightValue = 3;
+  string leftValue  = 4;
+}
+
+// full_bson.json: every BSON type.
+// Keys left out, no proto3 equivalent:
+//   maxKey: ayrwiTMT, kFaSNVoS, LCHLPrcd, uhmyCSEv, uSbYKmdX, IsYFQBkP
+//   code-with-scope (0x0F): lyWwkZGg, iNbJUZuj, ARdpUnvr, kcVXzXHn, UuDsAOGk, MsFvjFIM, yltfrVvf, LQygaTou, giVmVwzU, xoLWHvAD, AZbAtRCC, duzmrLJI
+//   minKey: VFKRjaPW, EuKkhmHw, wKCwNLSh, BGAqpNkE, zqpnKCOL, QdkSZoFx
+//   BSON timestamp (0x11): geaenijV, xCNVQDhK, ZmCYgzpS, fWBoraHq, duTaTKGF, LNpbbRfA
+//   regex: ZZbaMgQp, BZogAEUM
+// Convert skips all of these as unknown keys except code-with-scope,
+// which readValue rejects: strip those keys before marshaling the BSON.
+message FullBson {
+  message Empty {}
+
+  int32 KpnXZaDQ                     = 1;
+  bytes BOQAeydE                     = 2;
+  int64 kVDldkCH                     = 3;
+  Empty olUSRZtj                     = 4;
+  int32 nyYyaFrV                     = 5;
+  bool zlVZQePF                      = 6;
+  int64 iRVlyXVm                     = 7;
+  bool DfzEYsYW                      = 8;
+  google.protobuf.Timestamp pDeYcUIu = 9;
+  bytes kqKTGXUm                     = 10;
+  google.protobuf.Timestamp buEAkIge = 11;
+  int32 NAKOhrML                     = 12;
+  int64 CAWdqfmI                     = 13;
+  bytes hAcOFtfN                     = 14;
+  int64 qPDeTZWq                     = 15;
+  int64 dSMWIFLD                     = 16;
+  string KUVCyPFv                    = 17;
+  int32 SQIAGqNE                     = 18;
+  int64 GqcHZeLf                     = 19;
+  int64 jMeFYftg                     = 20;
+  repeated int32 NzsNfcyY            = 21;
+  Empty hhVNsfZZ                     = 22;
+  bool OagyDZLm                      = 23;
+  repeated int32 VIJGlGfX            = 24;
+  bool RBrgnptQ                      = 25;
+  string ebfJeJwS                    = 26;
+  google.protobuf.Timestamp uNvbuffj = 27;
+  bytes SHvLWKjg                     = 28;
+  google.protobuf.Timestamp PGiZAWYN = 29;
+  bool wShiBppY                      = 30;
+  string tuTaYuPG                    = 31;
+  bool mUXXRWFX                      = 32;
+  bool WqNFzMgH                      = 33;
+  string JQbxXYUE                    = 34;
+  string JlhVrQmD                    = 35;
+  bytes vSvdWAnJ                     = 36;
+  int64 JEVgGziE                     = 37;
+  repeated int32 bxrxTsho            = 38;
+  int64 rclBQefx                     = 39;
+  Empty iEoENLRz                     = 40;
+  bool yPKwWWxb                      = 41;
+  bool fvLXcTQB                      = 42;
+  bytes DQuSYbZR                     = 43;
+  string nLsRKLJQ                    = 44;
+  bool kQhDjXIO                      = 45;
+  google.protobuf.Timestamp SQOAGVaT = 46;
+  bool WboSdRaB                      = 47;
+  int32 bRaWfHwf                     = 48;
+  int64 EAYSerbF                     = 49;
+  google.protobuf.Timestamp IJOIvDcw = 50;
+  int64 TtYjxGJH                     = 51;
+  Empty caPGDEGj                     = 52;
+  repeated int32 dNVHpBIF            = 53;
+  repeated int32 hUhWCZbY            = 54;
+  bool hjSPiBiC                      = 55;
+  repeated int32 UwZlNrHv            = 56;
+  int64 juiYRtal                     = 57;
+  int32 RFhPJzgh                     = 58;
+  string _id                         = 59;
+}
+
+// small_doc.json: a small flat document.
+// Keys left out, no proto3 equivalent:
+//   not a valid proto identifier: 3MXe8Wi7, 5C8GSDC5
+// Convert skips them as unknown keys.
+message SmallDoc {
+  string oggaoR4O = 1;
+  string Vxri7mmI = 2;
+  string IQ8K4ZMG = 3;
+  string WzI8s1W0 = 4;
+  string E5Aj2zB3 = 5;
+  string PHPSSV51 = 6;
+  int32 CxSCo4jD  = 7;
+  int32 fC63DsLR  = 8;
+  int32 l6e0U4bR  = 9;
+  int32 TLRpkltp  = 10;
+  int32 Ph9CZN5L  = 11;
+}
+
+// tweet.json: a realistic nested document (Twitter API v1 status). Fields that
+// are null or empty arrays in the file are typed after the real API.
+message Tweet {
+  message Point {
+    string type                 = 1;
+    repeated double coordinates = 2;
+  }
+
+  message Place {
+    string id           = 1;
+    string name         = 2;
+    string full_name    = 3;
+    string country_code = 4;
+    string country      = 5;
+  }
+
+  message UserMention {
+    repeated int32 indices = 1;
+    string screen_name     = 2;
+    string name            = 3;
+    int64 id               = 4;
+  }
+
+  message Url {
+    string url             = 1;
+    string expanded_url    = 2;
+    string display_url     = 3;
+    repeated int32 indices = 4;
+  }
+
+  message Hashtag {
+    string text            = 1;
+    repeated int32 indices = 2;
+  }
+
+  message Entities {
+    repeated UserMention user_mentions = 1;
+    repeated Url urls                  = 2;
+    repeated Hashtag hashtags          = 3;
+  }
+
+  message User {
+    int32 friends_count                 = 1;
+    string profile_sidebar_fill_color   = 2;
+    string location                     = 3;
+    bool verified                       = 4;
+    optional bool follow_request_sent   = 5;
+    int32 favourites_count              = 6;
+    string profile_sidebar_border_color = 7;
+    string profile_image_url            = 8;
+    bool geo_enabled                    = 9;
+    string created_at                   = 10;
+    string description                  = 11;
+    string time_zone                    = 12;
+    string url                          = 13;
+    string screen_name                  = 14;
+    optional bool notifications         = 15;
+    string profile_background_color     = 16;
+    int32 listed_count                  = 17;
+    string lang                         = 18;
+    string profile_background_image_url = 19;
+    int32 statuses_count                = 20;
+    optional bool following             = 21;
+    string profile_text_color           = 22;
+    bool protected                      = 23;
+    bool show_all_inline_media          = 24;
+    bool profile_background_tile        = 25;
+    string name                         = 26;
+    bool contributors_enabled           = 27;
+    string profile_link_color           = 28;
+    int32 followers_count               = 29;
+    int64 id                            = 30;
+    bool profile_use_background_image   = 31;
+    int32 utc_offset                    = 32;
+  }
+
+  string text                    = 1;
+  int64 in_reply_to_status_id    = 2;
+  int32 retweet_count            = 3;
+  repeated int64 contributors    = 4;
+  string created_at              = 5;
+  Point geo                      = 6;
+  string source                  = 7;
+  Point coordinates              = 8;
+  string in_reply_to_screen_name = 9;
+  bool truncated                 = 10;
+  Entities entities              = 11;
+  bool retweeted                 = 12;
+  Place place                    = 13;
+  User user                      = 14;
+  bool favorited                 = 15;
+  int64 in_reply_to_user_id      = 16;
+  int64 id                       = 17;
+}
