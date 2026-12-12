@@ -56,6 +56,23 @@ type fieldPlan struct {
 	keyKind  protoreflect.Kind
 }
 
+type decoder struct {
+	sb   strings.Builder
+	hint int // len(rest), used for the first Grow
+}
+
+func (d *decoder) str(v []byte) string {
+	if len(v) == 0 {
+		return "" // don't pin the buffer for empty strings
+	}
+	if d.sb.Cap() == 0 {
+		d.sb.Grow(d.hint) // grow lazily: documents with no strings pay nothing
+	}
+	start := d.sb.Len()
+	d.sb.Write(v)
+	return d.sb.String()[start:]
+}
+
 // Convert decodes raw into a new M and returns it.
 func Convert[M any, PM interface {
 	*M
@@ -76,7 +93,9 @@ func Convert[M any, PM interface {
 		rest = raw[4:length]
 	}
 
-	err = decodeDocument(unsafe.Pointer(msg), planFor(m.Descriptor(), reflect.TypeFor[M]()), rest)
+	d := &decoder{hint: len(rest)}
+
+	err = d.decodeDocument(unsafe.Pointer(msg), planFor(m.Descriptor(), reflect.TypeFor[M]()), rest)
 	if err != nil {
 		return nil, fmt.Errorf("bson2pb: %w", err)
 	}
@@ -224,7 +243,7 @@ func buildPlan(
 	return p
 }
 
-func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
+func (d *decoder) decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 	var typ byte
 	var err error
 	var key, val []byte
@@ -264,19 +283,19 @@ func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 
 		switch fp.shape {
 		case shapeScalar:
-			err = decodeScalar(ptr, fp, typ, val)
+			err = d.decodeScalar(ptr, fp, typ, val)
 		case shapeMessage:
-			err = decodeMessage(ptr, fp, typ, val)
+			err = d.decodeMessage(ptr, fp, typ, val)
 		case shapeList:
-			err = decodeList(ptr, fp, typ, val)
+			err = d.decodeList(ptr, fp, typ, val)
 		case shapeMap:
-			err = decodeMap(ptr, fp, typ, val)
+			err = d.decodeMap(ptr, fp, typ, val)
 		case shapeOneof:
 			w := reflect.New(fp.wrapTyp)
 			if fp.kind == protoreflect.MessageKind {
-				err = decodeMessage(w.UnsafePointer(), fp, typ, val)
+				err = d.decodeMessage(w.UnsafePointer(), fp, typ, val)
 			} else {
-				err = decodeScalar(w.UnsafePointer(), fp, typ, val)
+				err = d.decodeScalar(w.UnsafePointer(), fp, typ, val)
 			}
 			if err == nil {
 				reflect.NewAt(fp.goTyp, ptr).Elem().Set(w)
@@ -291,7 +310,7 @@ func decodeDocument(base unsafe.Pointer, mp *msgPlan, rest []byte) error {
 	}
 }
 
-func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
+func (d *decoder) decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 	switch fp.kind {
 	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind:
 		v, err := readInt32OrDouble(typ, val)
@@ -353,9 +372,11 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 			if !utf8.Valid(v) {
 				return errInvalidUTF8
 			}
-			s = string(v)
+			s = d.str(v)
 		case 0x07: // ObjectId
-			s = hex.EncodeToString(val)
+			var tmp [24]byte
+			hex.Encode(tmp[:], val)
+			s = d.str(tmp[:])
 		default:
 			return fmt.Errorf("malformed value: want string or ObjectId, got BSON type 0x%02x", typ)
 		}
@@ -407,7 +428,7 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 	return nil
 }
 
-func decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
+func (d *decoder) decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 	if fp.msg.isTimestamp && (typ == 0x09 || typ == 0x02) {
 		var s int64
 		var ns int32
@@ -462,10 +483,10 @@ func decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) erro
 		*(*unsafe.Pointer)(ptr) = child
 	}
 
-	return decodeDocument(child, fp.msg, val[4:])
+	return d.decodeDocument(child, fp.msg, val[4:])
 }
 
-func decodeList(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
+func (d *decoder) decodeList(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 	if typ != 0x04 {
 		return fmt.Errorf("malformed value: want array, got BSON type 0x%02x", typ)
 	}
@@ -497,7 +518,7 @@ func decodeList(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 		start = list.Len()
 		list.Grow(listSizeEst)
 
-		err = decodeElement(list, start, fp, elemTyp, elemVal)
+		err = d.decodeElement(list, start, fp, elemTyp, elemVal)
 		if err != nil {
 			return fmt.Errorf("element %s: %w", key, err)
 		}
@@ -528,14 +549,14 @@ func decodeList(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 			return fmt.Errorf("element %s: malformed value: %w", key, err)
 		}
 
-		err = decodeElement(list, i, fp, elemTyp, elemVal)
+		err = d.decodeElement(list, i, fp, elemTyp, elemVal)
 		if err != nil {
 			return fmt.Errorf("element %s: %w", key, err)
 		}
 	}
 }
 
-func decodeElement(list reflect.Value, i int, fp *fieldPlan, elemTyp byte, elemVal []byte) error {
+func (d *decoder) decodeElement(list reflect.Value, i int, fp *fieldPlan, elemTyp byte, elemVal []byte) error {
 	if i == list.Cap() {
 		list.SetLen(i)
 		list.Grow(1)
@@ -544,13 +565,13 @@ func decodeElement(list reflect.Value, i int, fp *fieldPlan, elemTyp byte, elemV
 	elementAddr := unsafe.Add(list.UnsafePointer(), uintptr(i)*fp.elemSize)
 
 	if fp.kind == protoreflect.MessageKind {
-		return decodeMessage(elementAddr, fp, elemTyp, elemVal)
+		return d.decodeMessage(elementAddr, fp, elemTyp, elemVal)
 	} else {
-		return decodeScalar(elementAddr, fp, elemTyp, elemVal)
+		return d.decodeScalar(elementAddr, fp, elemTyp, elemVal)
 	}
 }
 
-func decodeMap(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
+func (d *decoder) decodeMap(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 	if typ != 0x03 {
 		return fmt.Errorf("malformed value: want map, got BSON type 0x%02x", typ)
 	}
@@ -590,7 +611,7 @@ func decodeMap(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 			return fmt.Errorf("element %q: malformed value: %w", key, err)
 		}
 
-		err = decodeMapKey(kptr, fp.keyKind, key)
+		err = d.decodeMapKey(kptr, fp.keyKind, key)
 		if err != nil {
 			return fmt.Errorf("element %q: %w", key, err)
 		}
@@ -598,9 +619,9 @@ func decodeMap(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 		if fp.mapVal.kind == protoreflect.MessageKind {
 			// reset so each key gets its own message
 			v.SetZero()
-			err = decodeMessage(vptr, fp.mapVal, elemTyp, elemVal)
+			err = d.decodeMessage(vptr, fp.mapVal, elemTyp, elemVal)
 		} else {
-			err = decodeScalar(vptr, fp.mapVal, elemTyp, elemVal)
+			err = d.decodeScalar(vptr, fp.mapVal, elemTyp, elemVal)
 		}
 		if err != nil {
 			return fmt.Errorf("element %q: %w", key, err)
@@ -612,12 +633,14 @@ func decodeMap(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error {
 	return nil
 }
 
-func decodeMapKey(ptr unsafe.Pointer, keyKind protoreflect.Kind, key []byte) error {
+func (d *decoder) decodeMapKey(ptr unsafe.Pointer, keyKind protoreflect.Kind, key []byte) error {
+	mapKey := d.str(key)
+
 	switch keyKind {
 	case protoreflect.StringKind:
-		*(*string)(ptr) = string(key)
+		*(*string)(ptr) = mapKey
 	case protoreflect.BoolKind:
-		switch string(key) {
+		switch mapKey {
 		case "true":
 			*(*bool)(ptr) = true
 		case "false":
@@ -626,25 +649,25 @@ func decodeMapKey(ptr unsafe.Pointer, keyKind protoreflect.Kind, key []byte) err
 			return fmt.Errorf("invalid bool key %q", key)
 		}
 	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind:
-		i, err := strconv.ParseInt(string(key), 10, 32)
+		i, err := strconv.ParseInt(mapKey, 10, 32)
 		if err != nil {
 			return fmt.Errorf("invalid %s key: %w", keyKind, err)
 		}
 		*(*int32)(ptr) = int32(i)
 	case protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
-		i, err := strconv.ParseInt(string(key), 10, 64)
+		i, err := strconv.ParseInt(mapKey, 10, 64)
 		if err != nil {
 			return fmt.Errorf("invalid %s key: %w", keyKind, err)
 		}
 		*(*int64)(ptr) = i
 	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind:
-		u, err := strconv.ParseUint(string(key), 10, 32)
+		u, err := strconv.ParseUint(mapKey, 10, 32)
 		if err != nil {
 			return fmt.Errorf("invalid %s key: %w", keyKind, err)
 		}
 		*(*uint32)(ptr) = uint32(u)
 	case protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
-		u, err := strconv.ParseUint(string(key), 10, 64)
+		u, err := strconv.ParseUint(mapKey, 10, 64)
 		if err != nil {
 			return fmt.Errorf("invalid %s key: %w", keyKind, err)
 		}
