@@ -1120,7 +1120,7 @@ func TestConvertRegex(t *testing.T) {
 		{
 			name:    "known string field",
 			raw:     doc(bson.D{{Key: "alter_ego", Value: bson.Regex{Pattern: "a"}}}),
-			wantErr: "want string, got BSON type 0x0b",
+			wantErr: "want string or ObjectId, got BSON type 0x0b",
 		},
 		{
 			name:    "truncated",
@@ -1557,4 +1557,79 @@ func TestConvertNull(t *testing.T) {
 	}
 
 	runConvertCases(t, cases)
+}
+
+func TestConvertObjectID(t *testing.T) {
+	oid, err := bson.ObjectIDFromHex("650fa1c2e4b0a1b2c3d4e5f6")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hex := oid.Hex()
+
+	cases := []convertCase{
+		{
+			name: "string",
+			raw:  doc(bson.D{{Key: "alter_ego", Value: oid}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AlterEgo: hex},
+		},
+		{
+			name: "bytes",
+			raw:  doc(bson.D{{Key: "googly_eye_pixels", Value: oid}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{GooglyEyePixels: oid[:]},
+		},
+		{
+			name: "optional bytes",
+			raw:  doc(bson.D{{Key: "bagel_toppings", Value: oid}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{BagelToppings: oid[:]},
+		},
+		{
+			name: "repeated string mixed with strings",
+			raw:  doc(bson.D{{Key: "other_lives", Value: bson.A{oid, "chef"}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{OtherLives: []string{hex, "chef"}},
+		},
+		{
+			name: "map value",
+			raw:  doc(bson.D{{Key: "verse_index", Value: bson.D{{Key: "7", Value: oid}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{VerseIndex: map[int32]string{7: hex}},
+		},
+		{
+			name: "oneof",
+			raw:  doc(bson.D{{Key: "absurd_act", Value: oid}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{
+				JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_AbsurdAct{AbsurdAct: hex},
+			},
+		},
+		{
+			name: "nested message field",
+			raw:  doc(bson.D{{Key: "home_verse", Value: bson.D{{Key: "name", Value: oid}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HomeVerse: &testpb.Verse{Name: hex}},
+		},
+		{
+			name:    "numeric field rejects",
+			raw:     doc(bson.D{{Key: "hot_dog_fingers", Value: oid}}),
+			wantErr: "got BSON type 0x07",
+		},
+	}
+
+	runConvertCases(t, cases)
+}
+
+func TestConvertObjectIDBytesCopied(t *testing.T) {
+	oid, err := bson.ObjectIDFromHex("650fa1c2e4b0a1b2c3d4e5f6")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := doc(bson.D{{Key: "googly_eye_pixels", Value: oid}})
+
+	got, err := bson2pb.Convert[testpb.EverythingEverywhereAllAtOnce](raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// last ObjectId byte sits just before the doc terminator
+	raw[len(raw)-2] ^= 0xFF
+
+	if string(got.GooglyEyePixels) != string(oid[:]) {
+		t.Fatalf("result aliases input: got %x, want %x", got.GooglyEyePixels, oid[:])
+	}
 }

@@ -2,6 +2,7 @@
 package bson2pb
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"math"
@@ -342,25 +343,36 @@ func decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val []byte) error
 			*(*float32)(ptr) = f32
 		}
 	case protoreflect.StringKind:
-		if typ != 0x02 {
-			return fmt.Errorf("malformed value: want string, got BSON type 0x%02x", typ)
+		var s string
+		switch typ {
+		case 0x02:
+			v, err := readStringBytes(val)
+			if err != nil {
+				return err
+			}
+			if !utf8.Valid(v) {
+				return errInvalidUTF8
+			}
+			s = string(v)
+		case 0x07: // ObjectId
+			s = hex.EncodeToString(val)
+		default:
+			return fmt.Errorf("malformed value: want string or ObjectId, got BSON type 0x%02x", typ)
 		}
-		v, err := readStringBytes(val)
-		if err != nil {
-			return err
-		}
-		if !utf8.Valid(v) {
-			return errInvalidUTF8
-		}
-
-		*(*string)(ptr) = string(v)
+		*(*string)(ptr) = s
 	case protoreflect.BytesKind:
-		if typ != 0x05 {
-			return fmt.Errorf("malformed value: want binary, got BSON type 0x%02x", typ)
-		}
-		v, err := readBinary(val)
-		if err != nil {
-			return err
+		var v []byte
+		switch typ {
+		case 0x05:
+			var err error
+			v, err = readBinary(val)
+			if err != nil {
+				return err
+			}
+		case 0x07: // ObjectId
+			v = val
+		default:
+			return fmt.Errorf("malformed value: want binary or ObjectId, got BSON type 0x%02x", typ)
 		}
 		*(*[]byte)(ptr) = append(emptyBuf[:], v...)
 	case protoreflect.EnumKind:
