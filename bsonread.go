@@ -262,8 +262,18 @@ func readInt32OrDouble(typ byte, val []byte) (int32, error) {
 			return 0, err
 		}
 		v, err = doubleToInt32(d)
+	case 0x12:
+		var i64 int64
+		i64, err = readInt64(val)
+		if err != nil {
+			return 0, err
+		}
+		if i64 < math.MinInt32 || i64 > math.MaxInt32 {
+			return 0, errIntOverflow
+		}
+		v = int32(i64)
 	default:
-		err = fmt.Errorf("malformed value: want int32 or double, got BSON type 0x%02x", typ)
+		err = fmt.Errorf("malformed value: want int32, int64 or double, got BSON type 0x%02x", typ)
 	}
 
 	return v, err
@@ -291,9 +301,22 @@ func readUint32OrDouble(typ byte, val []byte) (uint32, error) {
 			return 0, err
 		}
 		v, err = doubleToUint32(d)
+	case 0x12:
+		var i64 int64
+		i64, err = readInt64(val)
+		if err != nil {
+			return 0, err
+		}
+		if i64 < 0 {
+			return 0, errNegativeUnsigned
+		}
+		if i64 > math.MaxUint32 {
+			return 0, errIntOverflow
+		}
+		v = uint32(i64)
 	default:
 		err = fmt.Errorf(
-			"malformed value: want int32 or double, got BSON type 0x%02x", typ)
+			"malformed value: want int32, int64 or double, got BSON type 0x%02x", typ)
 	}
 
 	return v, err

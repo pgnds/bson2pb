@@ -153,9 +153,39 @@ func TestConvert(t *testing.T) {
 			wantErr: "malformed",
 		},
 		{
-			name:    "int32 - wrong type 2",
-			raw:     doc(bson.D{{Key: "hot_dog_fingers", Value: int64(32)}}),
-			wantErr: "malformed",
+			name: "int32 - from int64",
+			raw:  doc(bson.D{{Key: "hot_dog_fingers", Value: int64(32)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogFingers: 32},
+		},
+		{
+			name: "int32 - from int64 max",
+			raw:  doc(bson.D{{Key: "hot_dog_fingers", Value: int64(math.MaxInt32)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogFingers: math.MaxInt32},
+		},
+		{
+			name: "int32 - from int64 min",
+			raw:  doc(bson.D{{Key: "hot_dog_fingers", Value: int64(math.MinInt32)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogFingers: math.MinInt32},
+		},
+		{
+			name:    "int32 - from int64 overflow",
+			raw:     doc(bson.D{{Key: "hot_dog_fingers", Value: int64(math.MaxInt32 + 1)}}),
+			wantErr: "int overflow",
+		},
+		{
+			name:    "int32 - from int64 underflow",
+			raw:     doc(bson.D{{Key: "hot_dog_fingers", Value: int64(math.MinInt32 - 1)}}),
+			wantErr: "int overflow",
+		},
+		{
+			name: "sint32 - from int64 negative",
+			raw:  doc(bson.D{{Key: "tax_refund", Value: int64(-5)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{TaxRefund: -5},
+		},
+		{
+			name: "sfixed32 - from int64 negative",
+			raw:  doc(bson.D{{Key: "googly_eyes", Value: int64(-7)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{GooglyEyes: -7},
 		},
 		{
 			name: "int32 - zero",
@@ -203,9 +233,29 @@ func TestConvert(t *testing.T) {
 			wantErr: "negative unsigned",
 		},
 		{
-			name:    "uint32 - wrong type",
-			raw:     doc(bson.D{{Key: "laundry_loads", Value: int64(32)}}),
-			wantErr: "malformed",
+			name: "uint32 - from int64",
+			raw:  doc(bson.D{{Key: "laundry_loads", Value: int64(32)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{LaundryLoads: 32},
+		},
+		{
+			name: "uint32 - from int64 above MaxInt32",
+			raw:  doc(bson.D{{Key: "laundry_loads", Value: int64(math.MaxInt32 + 1)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{LaundryLoads: math.MaxInt32 + 1},
+		},
+		{
+			name: "uint32 - from int64 max",
+			raw:  doc(bson.D{{Key: "laundry_loads", Value: int64(math.MaxUint32)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{LaundryLoads: math.MaxUint32},
+		},
+		{
+			name:    "uint32 - from int64 negative",
+			raw:     doc(bson.D{{Key: "laundry_loads", Value: int64(-1)}}),
+			wantErr: "negative unsigned",
+		},
+		{
+			name:    "uint32 - from int64 overflow",
+			raw:     doc(bson.D{{Key: "laundry_loads", Value: int64(math.MaxUint32 + 1)}}),
+			wantErr: "int overflow",
 		},
 		{
 			name: "fixed32",
@@ -228,9 +278,14 @@ func TestConvert(t *testing.T) {
 			wantErr: "negative unsigned",
 		},
 		{
-			name:    "fixed32 - wrong type",
-			raw:     doc(bson.D{{Key: "sentient_rocks", Value: int64(32)}}),
-			wantErr: "malformed",
+			name: "fixed32 - from int64",
+			raw:  doc(bson.D{{Key: "sentient_rocks", Value: int64(32)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{SentientRocks: 32},
+		},
+		{
+			name:    "fixed32 - from int64 overflow",
+			raw:     doc(bson.D{{Key: "sentient_rocks", Value: int64(math.MaxUint32 + 1)}}),
+			wantErr: "int overflow",
 		},
 	}
 
@@ -723,9 +778,19 @@ func TestConvertEnum(t *testing.T) {
 			want: &testpb.EverythingEverywhereAllAtOnce{Mood: testpb.Mood_MOOD_KIND},
 		},
 		{
-			name:    "int64 value",
-			raw:     doc(bson.D{{Key: "mood", Value: int64(1)}}),
-			wantErr: "malformed",
+			name: "int64 value",
+			raw:  doc(bson.D{{Key: "mood", Value: int64(1)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Mood: testpb.Mood_MOOD_NIHILISTIC},
+		},
+		{
+			name: "int64 negative value",
+			raw:  doc(bson.D{{Key: "mood", Value: int64(-1)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Mood: testpb.Mood_MOOD_BAGEL},
+		},
+		{
+			name:    "int64 value overflow",
+			raw:     doc(bson.D{{Key: "mood", Value: int64(math.MaxInt32 + 1)}}),
+			wantErr: "int overflow",
 		},
 		{
 			name: "string zero",
@@ -850,9 +915,14 @@ func TestConvertRepeated(t *testing.T) {
 			wantErr: `field "fanny_pack_hits": element 1`,
 		},
 		{
-			name:    "int64 element",
-			raw:     doc(bson.D{{Key: "fanny_pack_hits", Value: bson.A{int64(1)}}}),
-			wantErr: "want int32",
+			name: "int64 element",
+			raw:  doc(bson.D{{Key: "fanny_pack_hits", Value: bson.A{int64(1), int32(2)}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{FannyPackHits: []int32{1, 2}},
+		},
+		{
+			name:    "int64 element overflow",
+			raw:     doc(bson.D{{Key: "fanny_pack_hits", Value: bson.A{int64(math.MaxInt32 + 1)}}}),
+			wantErr: "int overflow",
 		},
 		{
 			name:    "invalid utf8 element",
@@ -980,9 +1050,14 @@ func TestConvertMap(t *testing.T) {
 			wantErr: "want int32",
 		},
 		{
-			name:    "int64 value",
-			raw:     doc(bson.D{{Key: "deirdre_trophies", Value: bson.D{{Key: "bowling", Value: int64(1)}}}}),
-			wantErr: "want int32",
+			name: "int64 value",
+			raw:  doc(bson.D{{Key: "deirdre_trophies", Value: bson.D{{Key: "bowling", Value: int64(1)}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{DeirdreTrophies: map[string]int32{"bowling": 1}},
+		},
+		{
+			name:    "int64 value overflow",
+			raw:     doc(bson.D{{Key: "deirdre_trophies", Value: bson.D{{Key: "bowling", Value: int64(math.MaxInt32 + 1)}}}}),
+			wantErr: "int overflow",
 		},
 	}
 

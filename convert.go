@@ -401,7 +401,7 @@ func (d *decoder) decodeScalar(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val 
 		var err error
 
 		switch typ {
-		case 0x10, 0x01:
+		case 0x10, 0x12, 0x01:
 			v, err = readInt32OrDouble(typ, val)
 			if err != nil {
 				return err
