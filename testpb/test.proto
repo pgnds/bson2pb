@@ -3,6 +3,7 @@ package testpb;
 option go_package = "github.com/pgnds/bson2pb/testpb";
 
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
 
 message EverythingEverywhereAllAtOnce {
   string alter_ego                    = 1;
@@ -34,7 +35,9 @@ message EverythingEverywhereAllAtOnce {
     int32 paper_cuts  = 25;
     Verse jump_target = 26;
     Rock rock_form    = 27;
-    google.protobuf.Timestamp jump_moment = 34;
+
+    google.protobuf.Timestamp jump_moment  = 34;
+    google.protobuf.StringValue jump_phrase = 46;
   }
 
   optional int32 rocks_in_silence = 28;
@@ -44,6 +47,20 @@ message EverythingEverywhereAllAtOnce {
   google.protobuf.Timestamp audit_deadline              = 31;
   repeated google.protobuf.Timestamp missed_deadlines   = 32;
   map<string, google.protobuf.Timestamp> verse_jumped_at = 33;
+
+  google.protobuf.StringValue googly_motto      = 35;
+  google.protobuf.BoolValue is_jumping          = 36;
+  google.protobuf.Int32Value raccacoonie_count  = 37;
+  google.protobuf.Int64Value irs_case_number    = 38;
+  google.protobuf.UInt32Value bagel_layers      = 39;
+  google.protobuf.UInt64Value verse_count       = 40;
+  google.protobuf.FloatValue rock_weight        = 41;
+  google.protobuf.DoubleValue hot_dog_length    = 42;
+  google.protobuf.BytesValue receipt_scan       = 43;
+  
+  repeated google.protobuf.StringValue receipts = 44;
+
+  map<string, google.protobuf.Int64Value> verse_debts = 45;
 }
 
 message Verse {

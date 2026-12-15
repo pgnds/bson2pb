@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 type shape uint8
@@ -37,10 +38,26 @@ var errTimestampFraction = errors.New("timestamp has more than 9 fractional-seco
 var plans sync.Map
 var plansMu sync.Mutex
 
+func newOf[T any]() unsafe.Pointer { return unsafe.Pointer(new(T)) }
+
+var wrapperNew = map[protoreflect.FullName]func() unsafe.Pointer{
+	"google.protobuf.DoubleValue": newOf[wrapperspb.DoubleValue],
+	"google.protobuf.FloatValue":  newOf[wrapperspb.FloatValue],
+	"google.protobuf.Int64Value":  newOf[wrapperspb.Int64Value],
+	"google.protobuf.UInt64Value": newOf[wrapperspb.UInt64Value],
+	"google.protobuf.Int32Value":  newOf[wrapperspb.Int32Value],
+	"google.protobuf.UInt32Value": newOf[wrapperspb.UInt32Value],
+	"google.protobuf.BoolValue":   newOf[wrapperspb.BoolValue],
+	"google.protobuf.StringValue": newOf[wrapperspb.StringValue],
+	"google.protobuf.BytesValue":  newOf[wrapperspb.BytesValue],
+}
+
 type msgPlan struct {
-	byName      map[string]*fieldPlan
-	typ         reflect.Type
-	isTimestamp bool
+	byName       map[string]*fieldPlan
+	typ          reflect.Type
+	wrapperValue *fieldPlan
+	newWrapper   func() unsafe.Pointer
+	isTimestamp  bool
 }
 
 type fieldPlan struct {
@@ -238,6 +255,12 @@ func buildPlan(
 		}
 
 		p.byName[string(fd.Name())] = fp
+	}
+
+	// is this message a wrapper type (e.g. StringValue)?
+	if newFn, ok := wrapperNew[md.FullName()]; ok {
+		p.wrapperValue = p.byName["value"]
+		p.newWrapper = newFn
 	}
 
 	return p
@@ -471,6 +494,18 @@ func (d *decoder) decodeMessage(ptr unsafe.Pointer, fp *fieldPlan, typ byte, val
 			return fmt.Errorf("timestamp out of range: %w", err)
 		}
 		*(**timestamppb.Timestamp)(ptr) = ts
+		return nil
+	} else if fp.msg.wrapperValue != nil && typ != 0x03 {
+		child := *(*unsafe.Pointer)(ptr)
+		if child == nil {
+			child = fp.msg.newWrapper()
+		}
+		vp := fp.msg.wrapperValue
+		err := d.decodeScalar(unsafe.Add(child, vp.offset), vp, typ, val)
+		if err != nil {
+			return err
+		}
+		*(*unsafe.Pointer)(ptr) = child
 		return nil
 	} else if typ != 0x03 {
 		return fmt.Errorf("malformed value: want document, got BSON type 0x%02x", typ)

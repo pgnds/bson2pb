@@ -10,6 +10,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -106,15 +107,27 @@ type EverythingEverywhereAllAtOnce struct {
 	//	*EverythingEverywhereAllAtOnce_JumpTarget
 	//	*EverythingEverywhereAllAtOnce_RockForm
 	//	*EverythingEverywhereAllAtOnce_JumpMoment
-	JumpTrigger     isEverythingEverywhereAllAtOnce_JumpTrigger `protobuf_oneof:"jump_trigger"`
-	RocksInSilence  *int32                                      `protobuf:"varint,28,opt,name=rocks_in_silence,json=rocksInSilence,proto3,oneof" json:"rocks_in_silence,omitempty"`
-	HotDogVerse     *Verse                                      `protobuf:"bytes,29,opt,name=hot_dog_verse,json=hotDogVerse,proto3,oneof" json:"hot_dog_verse,omitempty"`
-	BagelToppings   []byte                                      `protobuf:"bytes,30,opt,name=bagel_toppings,json=bagelToppings,proto3,oneof" json:"bagel_toppings,omitempty"`
-	AuditDeadline   *timestamppb.Timestamp                      `protobuf:"bytes,31,opt,name=audit_deadline,json=auditDeadline,proto3" json:"audit_deadline,omitempty"`
-	MissedDeadlines []*timestamppb.Timestamp                    `protobuf:"bytes,32,rep,name=missed_deadlines,json=missedDeadlines,proto3" json:"missed_deadlines,omitempty"`
-	VerseJumpedAt   map[string]*timestamppb.Timestamp           `protobuf:"bytes,33,rep,name=verse_jumped_at,json=verseJumpedAt,proto3" json:"verse_jumped_at,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	//	*EverythingEverywhereAllAtOnce_JumpPhrase
+	JumpTrigger      isEverythingEverywhereAllAtOnce_JumpTrigger `protobuf_oneof:"jump_trigger"`
+	RocksInSilence   *int32                                      `protobuf:"varint,28,opt,name=rocks_in_silence,json=rocksInSilence,proto3,oneof" json:"rocks_in_silence,omitempty"`
+	HotDogVerse      *Verse                                      `protobuf:"bytes,29,opt,name=hot_dog_verse,json=hotDogVerse,proto3,oneof" json:"hot_dog_verse,omitempty"`
+	BagelToppings    []byte                                      `protobuf:"bytes,30,opt,name=bagel_toppings,json=bagelToppings,proto3,oneof" json:"bagel_toppings,omitempty"`
+	AuditDeadline    *timestamppb.Timestamp                      `protobuf:"bytes,31,opt,name=audit_deadline,json=auditDeadline,proto3" json:"audit_deadline,omitempty"`
+	MissedDeadlines  []*timestamppb.Timestamp                    `protobuf:"bytes,32,rep,name=missed_deadlines,json=missedDeadlines,proto3" json:"missed_deadlines,omitempty"`
+	VerseJumpedAt    map[string]*timestamppb.Timestamp           `protobuf:"bytes,33,rep,name=verse_jumped_at,json=verseJumpedAt,proto3" json:"verse_jumped_at,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	GooglyMotto      *wrapperspb.StringValue                     `protobuf:"bytes,35,opt,name=googly_motto,json=googlyMotto,proto3" json:"googly_motto,omitempty"`
+	IsJumping        *wrapperspb.BoolValue                       `protobuf:"bytes,36,opt,name=is_jumping,json=isJumping,proto3" json:"is_jumping,omitempty"`
+	RaccacoonieCount *wrapperspb.Int32Value                      `protobuf:"bytes,37,opt,name=raccacoonie_count,json=raccacoonieCount,proto3" json:"raccacoonie_count,omitempty"`
+	IrsCaseNumber    *wrapperspb.Int64Value                      `protobuf:"bytes,38,opt,name=irs_case_number,json=irsCaseNumber,proto3" json:"irs_case_number,omitempty"`
+	BagelLayers      *wrapperspb.UInt32Value                     `protobuf:"bytes,39,opt,name=bagel_layers,json=bagelLayers,proto3" json:"bagel_layers,omitempty"`
+	VerseCount       *wrapperspb.UInt64Value                     `protobuf:"bytes,40,opt,name=verse_count,json=verseCount,proto3" json:"verse_count,omitempty"`
+	RockWeight       *wrapperspb.FloatValue                      `protobuf:"bytes,41,opt,name=rock_weight,json=rockWeight,proto3" json:"rock_weight,omitempty"`
+	HotDogLength     *wrapperspb.DoubleValue                     `protobuf:"bytes,42,opt,name=hot_dog_length,json=hotDogLength,proto3" json:"hot_dog_length,omitempty"`
+	ReceiptScan      *wrapperspb.BytesValue                      `protobuf:"bytes,43,opt,name=receipt_scan,json=receiptScan,proto3" json:"receipt_scan,omitempty"`
+	Receipts         []*wrapperspb.StringValue                   `protobuf:"bytes,44,rep,name=receipts,proto3" json:"receipts,omitempty"`
+	VerseDebts       map[string]*wrapperspb.Int64Value           `protobuf:"bytes,45,rep,name=verse_debts,json=verseDebts,proto3" json:"verse_debts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *EverythingEverywhereAllAtOnce) Reset() {
@@ -360,6 +373,15 @@ func (x *EverythingEverywhereAllAtOnce) GetJumpMoment() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *EverythingEverywhereAllAtOnce) GetJumpPhrase() *wrapperspb.StringValue {
+	if x != nil {
+		if x, ok := x.JumpTrigger.(*EverythingEverywhereAllAtOnce_JumpPhrase); ok {
+			return x.JumpPhrase
+		}
+	}
+	return nil
+}
+
 func (x *EverythingEverywhereAllAtOnce) GetRocksInSilence() int32 {
 	if x != nil && x.RocksInSilence != nil {
 		return *x.RocksInSilence
@@ -402,6 +424,83 @@ func (x *EverythingEverywhereAllAtOnce) GetVerseJumpedAt() map[string]*timestamp
 	return nil
 }
 
+func (x *EverythingEverywhereAllAtOnce) GetGooglyMotto() *wrapperspb.StringValue {
+	if x != nil {
+		return x.GooglyMotto
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetIsJumping() *wrapperspb.BoolValue {
+	if x != nil {
+		return x.IsJumping
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetRaccacoonieCount() *wrapperspb.Int32Value {
+	if x != nil {
+		return x.RaccacoonieCount
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetIrsCaseNumber() *wrapperspb.Int64Value {
+	if x != nil {
+		return x.IrsCaseNumber
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetBagelLayers() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.BagelLayers
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetVerseCount() *wrapperspb.UInt64Value {
+	if x != nil {
+		return x.VerseCount
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetRockWeight() *wrapperspb.FloatValue {
+	if x != nil {
+		return x.RockWeight
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetHotDogLength() *wrapperspb.DoubleValue {
+	if x != nil {
+		return x.HotDogLength
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetReceiptScan() *wrapperspb.BytesValue {
+	if x != nil {
+		return x.ReceiptScan
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetReceipts() []*wrapperspb.StringValue {
+	if x != nil {
+		return x.Receipts
+	}
+	return nil
+}
+
+func (x *EverythingEverywhereAllAtOnce) GetVerseDebts() map[string]*wrapperspb.Int64Value {
+	if x != nil {
+		return x.VerseDebts
+	}
+	return nil
+}
+
 type isEverythingEverywhereAllAtOnce_JumpTrigger interface {
 	isEverythingEverywhereAllAtOnce_JumpTrigger()
 }
@@ -426,6 +525,10 @@ type EverythingEverywhereAllAtOnce_JumpMoment struct {
 	JumpMoment *timestamppb.Timestamp `protobuf:"bytes,34,opt,name=jump_moment,json=jumpMoment,proto3,oneof"`
 }
 
+type EverythingEverywhereAllAtOnce_JumpPhrase struct {
+	JumpPhrase *wrapperspb.StringValue `protobuf:"bytes,46,opt,name=jump_phrase,json=jumpPhrase,proto3,oneof"`
+}
+
 func (*EverythingEverywhereAllAtOnce_AbsurdAct) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
 
 func (*EverythingEverywhereAllAtOnce_PaperCuts) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
@@ -435,6 +538,8 @@ func (*EverythingEverywhereAllAtOnce_JumpTarget) isEverythingEverywhereAllAtOnce
 func (*EverythingEverywhereAllAtOnce_RockForm) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
 
 func (*EverythingEverywhereAllAtOnce_JumpMoment) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
+
+func (*EverythingEverywhereAllAtOnce_JumpPhrase) isEverythingEverywhereAllAtOnce_JumpTrigger() {}
 
 type Verse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -544,7 +649,7 @@ var File_testpb_test_proto protoreflect.FileDescriptor
 
 const file_testpb_test_proto_rawDesc = "" +
 	"\n" +
-	"\x11testpb/test.proto\x12\x06testpb\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfe\x0f\n" +
+	"\x11testpb/test.proto\x12\x06testpb\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\"\xfa\x16\n" +
 	"\x1dEverythingEverywhereAllAtOnce\x12\x1b\n" +
 	"\talter_ego\x18\x01 \x01(\tR\balterEgo\x12\x17\n" +
 	"\abe_kind\x18\x02 \x01(\bR\x06beKind\x12&\n" +
@@ -586,13 +691,30 @@ const file_testpb_test_proto_rawDesc = "" +
 	"jumpTarget\x12+\n" +
 	"\trock_form\x18\x1b \x01(\v2\f.testpb.RockH\x00R\brockForm\x12=\n" +
 	"\vjump_moment\x18\" \x01(\v2\x1a.google.protobuf.TimestampH\x00R\n" +
-	"jumpMoment\x12-\n" +
+	"jumpMoment\x12?\n" +
+	"\vjump_phrase\x18. \x01(\v2\x1c.google.protobuf.StringValueH\x00R\n" +
+	"jumpPhrase\x12-\n" +
 	"\x10rocks_in_silence\x18\x1c \x01(\x05H\x01R\x0erocksInSilence\x88\x01\x01\x126\n" +
 	"\rhot_dog_verse\x18\x1d \x01(\v2\r.testpb.VerseH\x02R\vhotDogVerse\x88\x01\x01\x12*\n" +
 	"\x0ebagel_toppings\x18\x1e \x01(\fH\x03R\rbagelToppings\x88\x01\x01\x12A\n" +
 	"\x0eaudit_deadline\x18\x1f \x01(\v2\x1a.google.protobuf.TimestampR\rauditDeadline\x12E\n" +
 	"\x10missed_deadlines\x18  \x03(\v2\x1a.google.protobuf.TimestampR\x0fmissedDeadlines\x12`\n" +
-	"\x0fverse_jumped_at\x18! \x03(\v28.testpb.EverythingEverywhereAllAtOnce.VerseJumpedAtEntryR\rverseJumpedAt\x1aB\n" +
+	"\x0fverse_jumped_at\x18! \x03(\v28.testpb.EverythingEverywhereAllAtOnce.VerseJumpedAtEntryR\rverseJumpedAt\x12?\n" +
+	"\fgoogly_motto\x18# \x01(\v2\x1c.google.protobuf.StringValueR\vgooglyMotto\x129\n" +
+	"\n" +
+	"is_jumping\x18$ \x01(\v2\x1a.google.protobuf.BoolValueR\tisJumping\x12H\n" +
+	"\x11raccacoonie_count\x18% \x01(\v2\x1b.google.protobuf.Int32ValueR\x10raccacoonieCount\x12C\n" +
+	"\x0firs_case_number\x18& \x01(\v2\x1b.google.protobuf.Int64ValueR\rirsCaseNumber\x12?\n" +
+	"\fbagel_layers\x18' \x01(\v2\x1c.google.protobuf.UInt32ValueR\vbagelLayers\x12=\n" +
+	"\vverse_count\x18( \x01(\v2\x1c.google.protobuf.UInt64ValueR\n" +
+	"verseCount\x12<\n" +
+	"\vrock_weight\x18) \x01(\v2\x1b.google.protobuf.FloatValueR\n" +
+	"rockWeight\x12B\n" +
+	"\x0ehot_dog_length\x18* \x01(\v2\x1c.google.protobuf.DoubleValueR\fhotDogLength\x12>\n" +
+	"\freceipt_scan\x18+ \x01(\v2\x1b.google.protobuf.BytesValueR\vreceiptScan\x128\n" +
+	"\breceipts\x18, \x03(\v2\x1c.google.protobuf.StringValueR\breceipts\x12V\n" +
+	"\vverse_debts\x18- \x03(\v25.testpb.EverythingEverywhereAllAtOnce.VerseDebtsEntryR\n" +
+	"verseDebts\x1aB\n" +
 	"\x14DeirdreTrophiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a=\n" +
@@ -604,7 +726,10 @@ const file_testpb_test_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\v2\r.testpb.VerseR\x05value:\x028\x01\x1a\\\n" +
 	"\x12VerseJumpedAtEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x120\n" +
-	"\x05value\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05value:\x028\x01B\x0e\n" +
+	"\x05value\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05value:\x028\x01\x1aZ\n" +
+	"\x0fVerseDebtsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x121\n" +
+	"\x05value\x18\x02 \x01(\v2\x1b.google.protobuf.Int64ValueR\x05value:\x028\x01B\x0e\n" +
 	"\fjump_triggerB\x13\n" +
 	"\x11_rocks_in_silenceB\x10\n" +
 	"\x0e_hot_dog_verseB\x11\n" +
@@ -637,7 +762,7 @@ func file_testpb_test_proto_rawDescGZIP() []byte {
 }
 
 var file_testpb_test_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_testpb_test_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_testpb_test_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_testpb_test_proto_goTypes = []any{
 	(Mood)(0),                             // 0: testpb.Mood
 	(*EverythingEverywhereAllAtOnce)(nil), // 1: testpb.EverythingEverywhereAllAtOnce
@@ -647,7 +772,17 @@ var file_testpb_test_proto_goTypes = []any{
 	nil,                                   // 5: testpb.EverythingEverywhereAllAtOnce.VerseIndexEntry
 	nil,                                   // 6: testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntry
 	nil,                                   // 7: testpb.EverythingEverywhereAllAtOnce.VerseJumpedAtEntry
-	(*timestamppb.Timestamp)(nil),         // 8: google.protobuf.Timestamp
+	nil,                                   // 8: testpb.EverythingEverywhereAllAtOnce.VerseDebtsEntry
+	(*timestamppb.Timestamp)(nil),         // 9: google.protobuf.Timestamp
+	(*wrapperspb.StringValue)(nil),        // 10: google.protobuf.StringValue
+	(*wrapperspb.BoolValue)(nil),          // 11: google.protobuf.BoolValue
+	(*wrapperspb.Int32Value)(nil),         // 12: google.protobuf.Int32Value
+	(*wrapperspb.Int64Value)(nil),         // 13: google.protobuf.Int64Value
+	(*wrapperspb.UInt32Value)(nil),        // 14: google.protobuf.UInt32Value
+	(*wrapperspb.UInt64Value)(nil),        // 15: google.protobuf.UInt64Value
+	(*wrapperspb.FloatValue)(nil),         // 16: google.protobuf.FloatValue
+	(*wrapperspb.DoubleValue)(nil),        // 17: google.protobuf.DoubleValue
+	(*wrapperspb.BytesValue)(nil),         // 18: google.protobuf.BytesValue
 }
 var file_testpb_test_proto_depIdxs = []int32{
 	2,  // 0: testpb.EverythingEverywhereAllAtOnce.home_verse:type_name -> testpb.Verse
@@ -658,19 +793,32 @@ var file_testpb_test_proto_depIdxs = []int32{
 	6,  // 5: testpb.EverythingEverywhereAllAtOnce.roads_not_taken:type_name -> testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntry
 	2,  // 6: testpb.EverythingEverywhereAllAtOnce.jump_target:type_name -> testpb.Verse
 	3,  // 7: testpb.EverythingEverywhereAllAtOnce.rock_form:type_name -> testpb.Rock
-	8,  // 8: testpb.EverythingEverywhereAllAtOnce.jump_moment:type_name -> google.protobuf.Timestamp
-	2,  // 9: testpb.EverythingEverywhereAllAtOnce.hot_dog_verse:type_name -> testpb.Verse
-	8,  // 10: testpb.EverythingEverywhereAllAtOnce.audit_deadline:type_name -> google.protobuf.Timestamp
-	8,  // 11: testpb.EverythingEverywhereAllAtOnce.missed_deadlines:type_name -> google.protobuf.Timestamp
-	7,  // 12: testpb.EverythingEverywhereAllAtOnce.verse_jumped_at:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseJumpedAtEntry
-	2,  // 13: testpb.Verse.next_verse:type_name -> testpb.Verse
-	2,  // 14: testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntry.value:type_name -> testpb.Verse
-	8,  // 15: testpb.EverythingEverywhereAllAtOnce.VerseJumpedAtEntry.value:type_name -> google.protobuf.Timestamp
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	9,  // 8: testpb.EverythingEverywhereAllAtOnce.jump_moment:type_name -> google.protobuf.Timestamp
+	10, // 9: testpb.EverythingEverywhereAllAtOnce.jump_phrase:type_name -> google.protobuf.StringValue
+	2,  // 10: testpb.EverythingEverywhereAllAtOnce.hot_dog_verse:type_name -> testpb.Verse
+	9,  // 11: testpb.EverythingEverywhereAllAtOnce.audit_deadline:type_name -> google.protobuf.Timestamp
+	9,  // 12: testpb.EverythingEverywhereAllAtOnce.missed_deadlines:type_name -> google.protobuf.Timestamp
+	7,  // 13: testpb.EverythingEverywhereAllAtOnce.verse_jumped_at:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseJumpedAtEntry
+	10, // 14: testpb.EverythingEverywhereAllAtOnce.googly_motto:type_name -> google.protobuf.StringValue
+	11, // 15: testpb.EverythingEverywhereAllAtOnce.is_jumping:type_name -> google.protobuf.BoolValue
+	12, // 16: testpb.EverythingEverywhereAllAtOnce.raccacoonie_count:type_name -> google.protobuf.Int32Value
+	13, // 17: testpb.EverythingEverywhereAllAtOnce.irs_case_number:type_name -> google.protobuf.Int64Value
+	14, // 18: testpb.EverythingEverywhereAllAtOnce.bagel_layers:type_name -> google.protobuf.UInt32Value
+	15, // 19: testpb.EverythingEverywhereAllAtOnce.verse_count:type_name -> google.protobuf.UInt64Value
+	16, // 20: testpb.EverythingEverywhereAllAtOnce.rock_weight:type_name -> google.protobuf.FloatValue
+	17, // 21: testpb.EverythingEverywhereAllAtOnce.hot_dog_length:type_name -> google.protobuf.DoubleValue
+	18, // 22: testpb.EverythingEverywhereAllAtOnce.receipt_scan:type_name -> google.protobuf.BytesValue
+	10, // 23: testpb.EverythingEverywhereAllAtOnce.receipts:type_name -> google.protobuf.StringValue
+	8,  // 24: testpb.EverythingEverywhereAllAtOnce.verse_debts:type_name -> testpb.EverythingEverywhereAllAtOnce.VerseDebtsEntry
+	2,  // 25: testpb.Verse.next_verse:type_name -> testpb.Verse
+	2,  // 26: testpb.EverythingEverywhereAllAtOnce.RoadsNotTakenEntry.value:type_name -> testpb.Verse
+	9,  // 27: testpb.EverythingEverywhereAllAtOnce.VerseJumpedAtEntry.value:type_name -> google.protobuf.Timestamp
+	13, // 28: testpb.EverythingEverywhereAllAtOnce.VerseDebtsEntry.value:type_name -> google.protobuf.Int64Value
+	29, // [29:29] is the sub-list for method output_type
+	29, // [29:29] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_testpb_test_proto_init() }
@@ -684,6 +832,7 @@ func file_testpb_test_proto_init() {
 		(*EverythingEverywhereAllAtOnce_JumpTarget)(nil),
 		(*EverythingEverywhereAllAtOnce_RockForm)(nil),
 		(*EverythingEverywhereAllAtOnce_JumpMoment)(nil),
+		(*EverythingEverywhereAllAtOnce_JumpPhrase)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -691,7 +840,7 @@ func file_testpb_test_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_testpb_test_proto_rawDesc), len(file_testpb_test_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

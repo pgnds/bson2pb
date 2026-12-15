@@ -9,6 +9,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	bson2pb "github.com/pgnds/bson2pb"
 	"github.com/pgnds/bson2pb/testpb"
@@ -1707,4 +1708,116 @@ func TestConvertObjectIDBytesCopied(t *testing.T) {
 	if string(got.GooglyEyePixels) != string(oid[:]) {
 		t.Fatalf("result aliases input: got %x, want %x", got.GooglyEyePixels, oid[:])
 	}
+}
+
+func TestConvertWrappers(t *testing.T) {
+	cases := []convertCase{
+		{
+			name: "string",
+			raw:  doc(bson.D{{Key: "googly_motto", Value: "be kind"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{GooglyMotto: wrapperspb.String("be kind")},
+		},
+		{
+			name: "empty string is set",
+			raw:  doc(bson.D{{Key: "googly_motto", Value: ""}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{GooglyMotto: wrapperspb.String("")},
+		},
+		{
+			name: "null is not set",
+			raw:  doc(bson.D{{Key: "googly_motto", Value: nil}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "document form",
+			raw:  doc(bson.D{{Key: "googly_motto", Value: bson.D{{Key: "value", Value: "be kind"}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{GooglyMotto: wrapperspb.String("be kind")},
+		},
+		{
+			name:    "string wrong type",
+			raw:     doc(bson.D{{Key: "googly_motto", Value: int32(1)}}),
+			wantErr: `field "googly_motto": malformed`,
+		},
+		{
+			name: "bool",
+			raw:  doc(bson.D{{Key: "is_jumping", Value: false}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{IsJumping: wrapperspb.Bool(false)},
+		},
+		{
+			name: "int32",
+			raw:  doc(bson.D{{Key: "raccacoonie_count", Value: int32(-3)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{RaccacoonieCount: wrapperspb.Int32(-3)},
+		},
+		{
+			name: "int32 from int64",
+			raw:  doc(bson.D{{Key: "raccacoonie_count", Value: int64(7)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{RaccacoonieCount: wrapperspb.Int32(7)},
+		},
+		{
+			name:    "int32 overflow",
+			raw:     doc(bson.D{{Key: "raccacoonie_count", Value: int64(math.MaxInt32 + 1)}}),
+			wantErr: "int overflow",
+		},
+		{
+			name: "int64",
+			raw:  doc(bson.D{{Key: "irs_case_number", Value: int64(math.MaxInt64)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{IrsCaseNumber: wrapperspb.Int64(math.MaxInt64)},
+		},
+		{
+			name: "uint32",
+			raw:  doc(bson.D{{Key: "bagel_layers", Value: int64(math.MaxUint32)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{BagelLayers: wrapperspb.UInt32(math.MaxUint32)},
+		},
+		{
+			name:    "uint32 negative",
+			raw:     doc(bson.D{{Key: "bagel_layers", Value: int32(-1)}}),
+			wantErr: "negative unsigned",
+		},
+		{
+			name: "uint64",
+			raw:  doc(bson.D{{Key: "verse_count", Value: int64(42)}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{VerseCount: wrapperspb.UInt64(42)},
+		},
+		{
+			name: "float",
+			raw:  doc(bson.D{{Key: "rock_weight", Value: 1.5}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{RockWeight: wrapperspb.Float(1.5)},
+		},
+		{
+			name:    "float overflow",
+			raw:     doc(bson.D{{Key: "rock_weight", Value: math.MaxFloat64}}),
+			wantErr: "float overflow",
+		},
+		{
+			name: "double",
+			raw:  doc(bson.D{{Key: "hot_dog_length", Value: 2.25}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogLength: wrapperspb.Double(2.25)},
+		},
+		{
+			name: "bytes",
+			raw:  doc(bson.D{{Key: "receipt_scan", Value: bson.Binary{Data: []byte{1, 2}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{ReceiptScan: wrapperspb.Bytes([]byte{1, 2})},
+		},
+		{
+			name: "repeated",
+			raw:  doc(bson.D{{Key: "receipts", Value: bson.A{"a", ""}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{Receipts: []*wrapperspb.StringValue{wrapperspb.String("a"), wrapperspb.String("")}},
+		},
+		{
+			name:    "repeated null element",
+			raw:     doc(bson.D{{Key: "receipts", Value: bson.A{"a", nil}}}),
+			wantErr: `field "receipts": element 1: malformed`,
+		},
+		{
+			name: "map",
+			raw:  doc(bson.D{{Key: "verse_debts", Value: bson.D{{Key: "a", Value: int32(1)}, {Key: "b", Value: int64(2)}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{VerseDebts: map[string]*wrapperspb.Int64Value{"a": wrapperspb.Int64(1), "b": wrapperspb.Int64(2)}},
+		},
+		{
+			name: "oneof",
+			raw:  doc(bson.D{{Key: "jump_phrase", Value: "hot dog"}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_JumpPhrase{JumpPhrase: wrapperspb.String("hot dog")}},
+		},
+	}
+
+	runConvertCases(t, cases)
 }
