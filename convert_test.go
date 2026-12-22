@@ -1972,3 +1972,20 @@ func TestConvertDeprecatedTypes(t *testing.T) {
 
 	runConvertCases(t, cases)
 }
+
+func TestConvertMalformedDocument(t *testing.T) {
+	cases := []convertCase{
+		{
+			name:    "shorter than length prefix",
+			raw:     bson.Raw{0x05, 0x00}, // 2 bytes only: can't hold the length prefix
+			wantErr: "bson2pb: malformed document: truncated",
+		},
+		{
+			name:    "declared length below minimum",
+			raw:     bson.Raw{0x04, 0x00, 0x00, 0x00, 0x00}, // length prefix 4, min is 5
+			wantErr: "bson2pb: malformed document: invalid length",
+		},
+	}
+
+	runConvertCases(t, cases)
+}
