@@ -1,6 +1,7 @@
 package bson2pb_test
 
 import (
+	"encoding/binary"
 	"math"
 	"strings"
 	"testing"
@@ -1816,6 +1817,156 @@ func TestConvertWrappers(t *testing.T) {
 			name: "oneof",
 			raw:  doc(bson.D{{Key: "jump_phrase", Value: "hot dog"}}),
 			want: &testpb.EverythingEverywhereAllAtOnce{JumpTrigger: &testpb.EverythingEverywhereAllAtOnce_JumpPhrase{JumpPhrase: wrapperspb.String("hot dog")}},
+		},
+	}
+
+	runConvertCases(t, cases)
+}
+
+// rawString returns the bytes of a BSON string value (length prefix + bytes + NUL).
+func rawString(s string) []byte {
+	v := make([]byte, 4, 4+len(s)+1)
+	binary.LittleEndian.PutUint32(v, uint32(len(s)+1))
+	v = append(v, s...)
+	return append(v, 0)
+}
+
+// rawElement assembles a BSON element from a type byte, key and value bytes.
+func rawElement(typ byte, key string, val []byte) []byte {
+	e := []byte{typ}
+	e = append(e, key...)
+	e = append(e, 0)
+	return append(e, val...)
+}
+
+// rawDocument assembles raw elements into a complete BSON document.
+func rawDocument(elems ...[]byte) bson.Raw {
+	var body []byte
+	for _, e := range elems {
+		body = append(body, e...)
+	}
+	out := make([]byte, 4, 4+len(body)+1)
+	binary.LittleEndian.PutUint32(out, uint32(4+len(body)+1))
+	out = append(out, body...)
+	return bson.Raw(append(out, 0))
+}
+
+// dbPointerValue returns the value bytes of a BSON DBPointer (0x0C).
+func dbPointerValue(ns string) []byte {
+	return append(rawString(ns), make([]byte, 12)...)
+}
+
+// codeWithScopeValue returns the value bytes of BSON JavaScript code with scope (0x0F),
+// with an empty scope document.
+func codeWithScopeValue(code string) []byte {
+	body := append(rawString(code), rawDocument()...)
+	v := make([]byte, 4, 4+len(body))
+	binary.LittleEndian.PutUint32(v, uint32(4+len(body)))
+	return append(v, body...)
+}
+
+func TestConvertDeprecatedTypes(t *testing.T) {
+	cases := []convertCase{
+		{
+			name: "unknown DBPointer skipped",
+			raw: doc(bson.D{
+				{Key: "zz", Value: bson.DBPointer{DB: "db.collection", Pointer: bson.ObjectID{1}}},
+				{Key: "alter_ego", Value: "joy"},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AlterEgo: "joy"},
+		},
+		{
+			name: "unknown Symbol skipped",
+			raw: doc(bson.D{
+				{Key: "zz", Value: bson.Symbol("deprecated")},
+				{Key: "alter_ego", Value: "joy"},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AlterEgo: "joy"},
+		},
+		{
+			name: "unknown code with scope skipped",
+			raw: doc(bson.D{
+				{Key: "zz", Value: bson.CodeWithScope{Code: "function() {}", Scope: bson.D{}}},
+				{Key: "alter_ego", Value: "joy"},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{AlterEgo: "joy"},
+		},
+		{
+			name: "known string field with DBPointer skipped",
+			raw:  doc(bson.D{{Key: "alter_ego", Value: bson.DBPointer{DB: "a.b", Pointer: bson.ObjectID{1}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "known string field with Symbol skipped",
+			raw:  doc(bson.D{{Key: "alter_ego", Value: bson.Symbol("x")}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "known string field with code with scope skipped",
+			raw:  doc(bson.D{{Key: "alter_ego", Value: bson.CodeWithScope{Code: "x", Scope: bson.D{}}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{},
+		},
+		{
+			name: "between known fields",
+			raw: doc(bson.D{
+				{Key: "hot_dog_fingers", Value: int32(10)},
+				{Key: "zz", Value: bson.Symbol("x")},
+				{Key: "be_kind", Value: true},
+			}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HotDogFingers: 10, BeKind: true},
+		},
+		{
+			name: "inside nested message",
+			raw: doc(bson.D{{Key: "home_verse", Value: bson.D{
+				{Key: "zz", Value: bson.CodeWithScope{Code: "x", Scope: bson.D{}}},
+				{Key: "name", Value: "Alpha"},
+			}}}),
+			want: &testpb.EverythingEverywhereAllAtOnce{HomeVerse: &testpb.Verse{Name: "Alpha"}},
+		},
+		{
+			name: "truncated DBPointer",
+			raw: func() bson.Raw {
+				v := dbPointerValue("ns")
+				binary.LittleEndian.PutUint32(v, 100) // string claims 100 bytes
+				return rawDocument(rawElement(0x0C, "zz", v))
+			}(),
+			wantErr: `field "zz": malformed value: truncated`,
+		},
+		{
+			name: "truncated code with scope",
+			raw: func() bson.Raw {
+				v := codeWithScopeValue("x")
+				binary.LittleEndian.PutUint32(v, 1000) // total size exceeds document
+				return rawDocument(rawElement(0x0F, "zz", v))
+			}(),
+			wantErr: `field "zz": malformed value: truncated`,
+		},
+		{
+			name: "invalid DBPointer string length",
+			raw: func() bson.Raw {
+				v := dbPointerValue("ns")
+				binary.LittleEndian.PutUint32(v, 0)
+				return rawDocument(rawElement(0x0C, "zz", v))
+			}(),
+			wantErr: `field "zz": malformed value: invalid length`,
+		},
+		{
+			name: "invalid code with scope size",
+			raw: func() bson.Raw {
+				v := codeWithScopeValue("x")
+				binary.LittleEndian.PutUint32(v, 5)
+				return rawDocument(rawElement(0x0F, "zz", v))
+			}(),
+			wantErr: `field "zz": malformed value: invalid length`,
+		},
+		{
+			name: "negative code with scope size",
+			raw: func() bson.Raw {
+				v := codeWithScopeValue("x")
+				binary.LittleEndian.PutUint32(v, 0xFFFFFFFF)
+				return rawDocument(rawElement(0x0F, "zz", v))
+			}(),
+			wantErr: `field "zz": malformed value: invalid length`,
 		},
 	}
 

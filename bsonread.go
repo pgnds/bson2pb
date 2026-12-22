@@ -126,6 +126,27 @@ func readValue(typ byte, src []byte) (val []byte, rest []byte, err error) {
 			return nil, nil, errTruncated
 		}
 		size = patternEnd + optionsEnd + 2
+	case 0x0C: // DBPointer (deprecated)
+		if len(src) < 4 {
+			return nil, nil, errTruncated
+		}
+		strLen := int32(binary.LittleEndian.Uint32(src[:4]))
+		if strLen < 1 {
+			return nil, nil, errInvalidLength
+		}
+		if int(strLen) > len(src)-4 {
+			return nil, nil, errTruncated
+		}
+		size = 4 + int(strLen) + 12
+	case 0x0F: // Javascript code with scope (deprecated)
+		if len(src) < 4 {
+			return nil, nil, errTruncated
+		}
+		n := int32(binary.LittleEndian.Uint32(src[:4]))
+		if n < 14 {
+			return nil, nil, errInvalidLength
+		}
+		size = int(n)
 	default:
 		return nil, nil, errUnsupportedType
 	}
